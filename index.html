@@ -123,6 +123,10 @@ details>div{padding:0 16px 14px 40px;color:#d6defa}
 .ch button{cursor:pointer;font:inherit;font-size:14px;color:var(--txt);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;width:32px;height:30px}
 .ch button:hover{background:rgba(51,230,255,.2)}
 .ch.hl{background:rgba(61,255,168,.08)}
+.ch.hid{opacity:.5}.ch.hid .nm{text-decoration:line-through}.ch.hid .nr{color:var(--mute);text-shadow:none}
+.ch .nr{cursor:pointer;border-radius:8px}.ch .nr:hover{background:rgba(51,230,255,.15)}
+.divider{list-style:none;margin:14px 0 6px;padding:8px 10px;border-radius:10px;font-size:13px;color:var(--amber);border:1px dashed rgba(255,194,61,.5);background:rgba(255,194,61,.06)}
+.counts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
 
 .result{white-space:pre-wrap}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(61,255,168,.15);color:var(--green);border:1px solid rgba(61,255,168,.4)}
@@ -170,21 +174,16 @@ footer a{color:var(--cyan)}
 
 <!-- TRIN 1 -->
 <section class="glass step active" id="s1">
-  <div class="sh"><div class="num"><span>1</span></div><div><h2>Hvilket tv er det?</h2><p>Tryk på mærket. Mærket står forneden på forsiden af tv'et.</p></div></div>
+  <div class="sh"><div class="num"><span>1</span></div><div><h2>Hvilket mærke er tv'et?</h2><p>Mærket står forneden på forsiden af tv'et. Det bruges kun til at vise dig den rigtige vejledning. Siden finder selv model og filtype ud af, når du åbner filen.</p></div></div>
   <div class="choices" id="brandChoices">
     <button class="choice" data-brand="samsung"><b>Samsung</b><small>Står med hvide bogstaver under skærmen</small></button>
     <button class="choice" data-brand="lg"><b>LG</b><small>Står med "LG" og et rødt smiley-logo</small></button>
   </div>
-  <div id="modelWrap" class="hidden">
-    <label class="lbl" for="modelSel">Vælg tv-modellen (serien)</label>
-    <select id="modelSel"></select>
-    <details>
-      <summary>Hvor finder jeg modellen?</summary>
-      <div id="modelHelp"></div>
-    </details>
-    <div id="modelNote"></div>
-    <div class="row"><button class="btn" id="to2" disabled>Næste trin ↓</button></div>
-  </div>
+  <label class="choice" id="hotelLbl" style="display:flex;gap:14px;align-items:center;cursor:pointer">
+    <input type="checkbox" id="hotelChk" style="width:24px;height:24px;accent-color:#33e6ff">
+    <span><b style="font-size:18px">Det er et hotel-tv</b><br><small>Sæt kun flueben, hvis tv'et har en særlig hotel-menu. Er du i tvivl, så lad være. Du kan altid komme tilbage hertil.</small></span>
+  </label>
+  <div class="row"><button class="btn" id="to2" disabled>Næste trin ↓</button></div>
 </section>
 
 <!-- TRIN 2 -->
@@ -216,36 +215,52 @@ footer a{color:var(--cyan)}
 
 <!-- TRIN 4 -->
 <section class="glass step locked" id="s4">
-  <div class="sh"><div class="num"><span>4</span></div><div><h2>Sæt kanalerne i rækkefølge</h2><p>Den nemmeste vej: tryk på den store knap. Så kommer hotellets faste kanaler øverst.</p></div></div>
+  <div class="sh"><div class="num"><span>4</span></div><div><h2>Sæt kanalerne i rækkefølge</h2><p>Vælg en opsætning og tryk på den store knap. Eller ret listen til højre selv. Du kan flytte, give numre og skjule kanaler.</p></div></div>
   <div class="tabs" id="tabs"></div>
   <div class="split">
     <div class="panel">
-      <h3>Hotellets faste rækkefølge</h3>
-      <p class="s">Én kanal pr. linje, i den rækkefølge de skal stå. Navnet skal ligne det, der står i listen til højre. Store og små bogstaver betyder ikke noget, og "HD" til sidst må gerne mangle.</p>
-      <textarea id="tpl" spellcheck="false"></textarea>
+      <h3>Opsætninger</h3>
+      <p class="s">En opsætning er en gemt kanalliste: rækkefølgen og hvilke kanaler, der er skjult. Lav den én gang og brug den på alle tv'erne.</p>
+      <label class="lbl" for="profSel" style="margin-top:4px">Vælg opsætning</label>
+      <select id="profSel"></select>
+      <div class="row"><button class="btn big" id="applyProf">✨ Brug denne opsætning</button></div>
+      <div class="row"><button class="btn green" id="saveProf" style="width:100%">💾 Gem det, jeg har lavet, som opsætning</button></div>
       <div class="row">
-        <button class="btn big" id="applyTpl">✨ Brug den faste rækkefølge</button>
-      </div>
-      <div class="row">
-        <button class="btn ghost" id="saveTpl">💾 Husk listen på denne computer</button>
+        <button class="btn ghost" id="exportProf">⬇ Gem som fil</button>
+        <label class="btn ghost" style="margin:0">⬆ Hent fra fil<input type="file" id="importProf" accept=".json,application/json" class="hidden"></label>
+        <button class="btn ghost" id="delProf">🗑 Slet</button>
       </div>
       <details>
-        <summary>Hvad sker der, når jeg trykker?</summary>
+        <summary>Ret opsætningen i hånden</summary>
         <div>
-          <p>Siden finder kanalerne fra din liste og sætter dem øverst som nr. 1, 2, 3 … i præcis den rækkefølge, du har skrevet. Alle de andre kanaler kommer bagefter i den rækkefølge, de havde før.</p>
-          <p>Står der en kanal i din liste, som tv'et ikke har, bliver den bare sprunget over. Du får at vide hvilke.</p>
-          <p>"Husk listen" gemmer listen i denne browser, så den står der næste gang.</p>
+          <label class="lbl" for="tpl">Rækkefølge (én kanal pr. linje)</label>
+          <textarea id="tpl" spellcheck="false"></textarea>
+          <label class="lbl" for="tplHidden">Skjulte kanaler (én pr. linje)</label>
+          <textarea id="tplHidden" spellcheck="false" style="min-height:110px"></textarea>
+          <div class="row"><button class="btn ghost" id="saveTxt">💾 Gem ændringerne i opsætningen</button></div>
+        </div>
+      </details>
+      <details>
+        <summary>Hvordan bruger jeg opsætninger?</summary>
+        <div>
+          <p><b>Første gang:</b> Ret listen til højre, så den er, som du vil have den. Flyt kanaler, og skjul dem, I ikke vil have. Tryk så på den grønne knap <b>"Gem det, jeg har lavet, som opsætning"</b>, og giv den et navn, fx <i>Kahytter Samsung</i>.</p>
+          <p><b>Næste tv:</b> Åbn tv'ets fil i trin 3, vælg opsætningen her og tryk <b>"Brug denne opsætning"</b>. Så bliver listen præcis som sidst.</p>
+          <p><b>Andre computere:</b> Opsætningerne gemmes i denne computers browser. Vil du bruge dem på en anden computer, så tryk <b>"Gem som fil"</b>, og åbn filen med <b>"Hent fra fil"</b> på den anden computer. Gem gerne filen et sikkert sted som backup.</p>
+          <p>Kanaler fra opsætningen, som tv'et ikke har, bliver bare sprunget over. Nye kanaler, som ikke står i opsætningen, kommer nederst.</p>
         </div>
       </details>
     </div>
     <div class="panel">
       <h3>Sådan bliver det på tv'et</h3>
-      <p class="s">Nummeret til venstre er det nye kanalnummer. Du kan også flytte kanaler selv: træk i <b>⋮⋮</b>, eller brug pilene <b>▲ ▼</b>. Med <b>⤒</b> flytter du en kanal helt op.</p>
+      <p class="s">Nummeret til venstre er det nye kanalnummer. Træk i <b>⋮⋮</b> eller brug pilene <b>▲ ▼</b> for at flytte en kanal. <b>⤒</b> flytter den helt op. Klik på <b>nummeret</b> for at give den et bestemt nummer. <b>🙈</b> skjuler en kanal, så tv'et springer den over, og <b>👁</b> viser den igen.</p>
       <input type="text" id="search" placeholder="🔍 Søg efter en kanal …">
       <div class="row" style="margin-top:10px">
         <button class="btn ghost" id="sortAZ">A–Å</button>
         <button class="btn ghost" id="sortOld">Tv'ets egen rækkefølge</button>
+        <button class="btn ghost" id="hideRest" title="Skjul alle kanaler, der ikke er grønne">🙈 Skjul alle ikke-grønne</button>
+        <button class="btn ghost" id="showAll">👁 Vis alle</button>
       </div>
+      <div class="counts" id="counts"></div>
       <div id="tplResult"></div>
       <ul class="chlist" id="chlist"></ul>
     </div>
@@ -378,7 +393,8 @@ footer a{color:var(--cyan)}
       if (!name && f.vchName) name = cleanName(utf8OrLatin1(str2bin(xmlUnescape(f.vchName))));
       const key = src + (radio ? '-radio' : '-tv');
       if (!lists[key]) lists[key] = { id: key, source: src, radio, title: SOURCE_NAMES[src] + (radio ? ' – Radio' : ' – TV'), channels: [] };
-      lists[key].channels.push({ name: name || '(uden navn)', oldNr: pr & 0x3FFF, radio, _it: it });
+      const hid = f.isSkipped === '1' || f.isInvisable === '1';
+      lists[key].channels.push({ name: name || '(uden navn)', oldNr: pr & 0x3FFF, radio, hidden: hid, _oldHidden: hid, _it: it });
     }
     const out = Object.values(lists);
     out.forEach(l => l.channels.sort((a, b) => a.oldNr - b.oldNr));
@@ -387,11 +403,19 @@ footer a{color:var(--cyan)}
       async save() {
         const edits = [];
         for (const l of out) for (const c of l.channels) {
-          if (c.newNr == null || c.newNr === c.oldNr) continue;
+          const nrCh = c.newNr != null && c.newNr !== c.oldNr, hidCh = !!c.hidden !== !!c._oldHidden;
+          if (!nrCh && !hidCh) continue;
           let t = s.substring(c._it.start, c._it.end);
-          const nr = c.newNr | (c.radio ? 0x4000 : 0);
-          t = t.replace(/(<prNum[^>]*>)[^<]*(<\/prNum>)/, '$1' + nr + '$2');
-          t = t.replace(/(<isUserSelCHNo[^>]*>)[^<]*(<\/isUserSelCHNo>)/, '$11$2');
+          if (nrCh) {
+            const nr = c.newNr | (c.radio ? 0x4000 : 0);
+            t = t.replace(/(<prNum[^>]*>)[^<]*(<\/prNum>)/, '$1' + nr + '$2');
+            t = t.replace(/(<isUserSelCHNo[^>]*>)[^<]*(<\/isUserSelCHNo>)/, '$11$2');
+          }
+          if (hidCh) {
+            const v = c.hidden ? '1' : '0';
+            t = t.replace(/(<isSkipped[^>]*>)[^<]*(<\/isSkipped>)/, '$1' + v + '$2');
+            t = t.replace(/(<isInvisable[^>]*>)[^<]*(<\/isInvisable>)/, '$1' + v + '$2');
+          }
           edits.push({ start: c._it.start, end: c._it.end, text: t });
         }
         edits.sort((a, b) => b.start - a.start);
@@ -477,7 +501,8 @@ footer a{color:var(--cyan)}
       if (!name && o.chNameBase64) { try { name = decodeDvbName(str2bin(atob(o.chNameBase64))); } catch (e) {} }
       const key = src + (radio ? '-radio' : '-tv');
       if (!lists[key]) lists[key] = { id: key, source: src, radio, title: SOURCE_NAMES[src] + (radio ? ' – Radio' : ' – TV'), channels: [] };
-      lists[key].channels.push({ name: name || '(uden navn)', oldNr: major & 0x3FFF, radio, _span: [a, b] });
+      const hid = o.skipped === true || o.Invisible === true;
+      lists[key].channels.push({ name: name || '(uden navn)', oldNr: major & 0x3FFF, radio, hidden: hid, _oldHidden: hid, _span: [a, b] });
     }
     const out = Object.values(lists);
     out.forEach(l => l.channels.sort((x, y) => x.oldNr - y.oldNr));
@@ -486,14 +511,21 @@ footer a{color:var(--cyan)}
       async save() {
         const edits = [];
         for (const l of out) for (const c of l.channels) {
-          if (c.newNr == null || c.newNr === c.oldNr) continue;
+          const nrCh = c.newNr != null && c.newNr !== c.oldNr, hidCh = !!c.hidden !== !!c._oldHidden;
+          if (!nrCh && !hidCh) continue;
           const [a, b] = c._span;
           let t = s.substring(a, b);
           const sp = topLevelValueSpans(t);
           const rep = [];
-          if (sp.majorNumber) rep.push([sp.majorNumber, String(c.newNr | (c.radio ? 0x4000 : 0))]);
-          if (sp.userEditChNumber) rep.push([sp.userEditChNumber, 'true']);
-          if (sp.userSelCHNo) rep.push([sp.userSelCHNo, 'true']);
+          if (nrCh) {
+            if (sp.majorNumber) rep.push([sp.majorNumber, String(c.newNr | (c.radio ? 0x4000 : 0))]);
+            if (sp.userEditChNumber) rep.push([sp.userEditChNumber, 'true']);
+            if (sp.userSelCHNo) rep.push([sp.userSelCHNo, 'true']);
+          }
+          if (hidCh) {
+            if (sp.skipped) rep.push([sp.skipped, c.hidden ? 'true' : 'false']);
+            if (sp.Invisible) rep.push([sp.Invisible, c.hidden ? 'true' : 'false']);
+          }
           rep.sort((x, y) => y[0][0] - x[0][0]);
           for (const [[p, q], v] of rep) t = t.substring(0, p) + v + t.substring(q);
           edits.push({ start: a, end: b, text: t });
@@ -558,7 +590,7 @@ footer a{color:var(--cyan)}
       if (!table) { db.close(); continue; }
       try { db.run('REINDEX'); } catch (err) {}
       const q = (withElim) => db.exec(
-        'select cast(SRV.srvId as text), major, srvType, cast(srvName as blob), chType' + (withElim ? ', elim' : ', 0') +
+        'select cast(SRV.srvId as text), major, srvType, cast(srvName as blob), chType, ' + (withElim ? 'elim' : '0') + ', ifnull(SRV.hidden,0), ifnull(SRV.numSel,1)' +
         ' from ' + table + ' inner join SRV on SRV.srvId=' + table + '.srvId inner join CHNL on CHNL.chId=SRV.chId');
       let res; try { res = q(true); } catch (err) { res = q(false); }
       const rows = (res[0] || { values: [] }).values;
@@ -566,16 +598,18 @@ footer a{color:var(--cyan)}
       const chans = [];
       let chType = null;
       for (const r of rows) {
-        const [id, major, srvType, nameBlob, ct, elim] = r;
+        const [id, major, srvType, nameBlob, ct, elim, hidden, numSel] = r;
         if (elim) continue;
         if (seen.has(id)) continue; seen.add(id);
         if (major === -1 || major == null) continue;
         chType = ct;
-        chans.push({ name: decodeSamsungName(nameBlob) || '(uden navn)', oldNr: Number(major), radio: RADIO_TYPES.includes(Number(srvType)), _id: id });
+        const hid = !!Number(hidden) || !Number(numSel);
+        chans.push({ name: decodeSamsungName(nameBlob) || '(uden navn)', oldNr: Number(major), radio: RADIO_TYPES.includes(Number(srvType)), hidden: hid, _oldHidden: hid, _id: id });
       }
       if (!src) src = chType === 4 || chType === 3 ? 'cable' : chType === 7 ? 'sat' : 'antenna';
       chans.sort((a, b) => a.oldNr - b.oldNr);
-      dbs.push({ entry: e, db, list: { id: 'sam-' + base, source: src, radio: false, title: SOURCE_NAMES[src] + ' (' + base + ')', channels: chans } });
+      const srvCols = ((db.exec('pragma table_info(SRV)')[0] || { values: [] }).values).map(v => String(v[1]));
+      dbs.push({ entry: e, db, srvCols, list: { id: 'sam-' + base, source: src, radio: false, title: SOURCE_NAMES[src] + ' (' + base + ')', channels: chans } });
     }
     if (!dbs.length) throw new Error('Zip-filen indeholder ingen Samsung-kanalliste.');
     const lists = dbs.map(d => d.list).filter(l => l.channels.length);
@@ -587,13 +621,21 @@ footer a{color:var(--cyan)}
         for (const d of dbs) {
           let any = false;
           const stmt = d.db.prepare('update SRV set major=? where srvId=cast(? as integer)');
+          const hidSet = ['hidden', 'hideGuide'].filter(x => d.srvCols.includes(x)).map(x => x + '=@h');
+          if (d.srvCols.includes('numSel')) hidSet.push('numSel=@n');
+          const stmtH = hidSet.length ? d.db.prepare('update SRV set ' + hidSet.join(',') + ' where srvId=cast(@id as integer)') : null;
           for (const c of d.list.channels) {
+            if (stmtH && !!c.hidden !== !!c._oldHidden) {
+              stmtH.run({ '@h': c.hidden ? 1 : 0, '@n': c.hidden ? 0 : 1, '@id': String(c._id) });
+              if (d.db.getRowsModified() !== 1) throw new Error('Kunne ikke skjule kanal ' + c.name + ' – filen er ikke ændret.');
+              any = true; if (c.newNr == null || c.newNr === c.oldNr) changed++;
+            }
             if (c.newNr == null || c.newNr === c.oldNr) continue;
             stmt.run([c.newNr, String(c._id)]);
             if (d.db.getRowsModified() !== 1) throw new Error('Kunne ikke opdatere kanal ' + c.name + ' – filen er ikke ændret.');
             any = true; changed++;
           }
-          stmt.free();
+          stmt.free(); if (stmtH) stmtH.free();
           if (any) { try { d.db.run('REINDEX'); } catch (e) {} newBytes.set(d.entry.name, d.db.export()); }
         }
         const out = new deps.JSZip();
@@ -640,11 +682,22 @@ footer a{color:var(--cyan)}
     const rest = channels.filter(c => !used.has(c));
     return { order: first.concat(rest), matched, missing: lines.filter(l => !matched.includes(l)) };
   }
+  // Opsætning: { order:[navne], hidden:[navne] }. Skjulte kanaler lægges bagerst.
+  function applyProfile(channels, profile) {
+    const r = applyTemplate(channels, profile.order || []);
+    const hid = (profile.hidden || []).map(x => x.trim()).filter(Boolean);
+    const hidN = new Set(hid.map(norm));
+    let hiddenCount = 0;
+    if (profile.hidden) for (const c of r.order) { c.hidden = hidN.has(norm(c.name)); if (c.hidden) hiddenCount++; }
+    r.order = r.order.filter(c => !c.hidden).concat(r.order.filter(c => c.hidden));
+    r.hiddenCount = hiddenCount;
+    return r;
+  }
   function renumber(channels, startAt) {
     channels.forEach((c, i) => { c.newNr = (startAt || 1) + i; });
   }
 
-  root.TVCore = { load, applyTemplate, renumber, _topLevelValueSpans: topLevelValueSpans };
+  root.TVCore = { load, applyTemplate, applyProfile, renumber, _topLevelValueSpans: topLevelValueSpans };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -663,45 +716,6 @@ const DEFAULT_ORDER = [
   'Das Erste','ZDF','Eurosport 1','Discovery Channel','National Geographic','Cartoon Network','Disney Channel'
 ];
 
-// ===== Tv-modeller =====
-const MODELS = {
-  samsung: {
-    help: `<p>Modellen står på et klistermærke <b>bag på tv'et</b>, fx <b>UE55<u>NU</u>7105</b> eller <b>QE65<u>Q</u>80<u>T</u></b>. Bogstavet efter tommerne (eller det sidste bogstav på QLED) fortæller årgangen:</p>
-      <table class="yr"><tr><th>Bogstav</th><th>År</th></tr>
-      <tr><td>J / JU / JS</td><td>2015</td></tr><tr><td>K / KU / KS</td><td>2016</td></tr><tr><td>M / MU / Q..F</td><td>2017</td></tr>
-      <tr><td>N / NU / Q..FN</td><td>2018</td></tr><tr><td>R / RU / Q..R</td><td>2019</td></tr><tr><td>T / TU / Q..T</td><td>2020</td></tr>
-      <tr><td>A / AU / Q..A</td><td>2021</td></tr><tr><td>B / BU / Q..B</td><td>2022</td></tr><tr><td>C / CU / Q..C</td><td>2023</td></tr>
-      <tr><td>D / DU / Q..D</td><td>2024</td></tr><tr><td>F / U..F</td><td>2025</td></tr></table>
-      <p>Er du i tvivl, så vælg bare den nærmeste. Siden finder selv ud af filtypen, når du åbner filen.</p>`,
-    groups: [
-      ['Almindelige Samsung-tv', [
-        ['s-2015','J-serien (2015)'],['s-2016','K-serien (2016)'],['s-2017','M-serien / QLED Q..F (2017)'],['s-2018','N / NU-serien (2018)'],
-        ['s-2019','R / RU-serien (2019)'],['s-2020','T / TU-serien (2020)'],['s-2021','A / AU-serien (2021)'],['s-2022','B / BU-serien (2022)'],
-        ['s-2023','C / CU-serien (2023)'],['s-2024','D / DU-serien (2024)'],['s-2025','F-serien (2025)'],['s-unknown','Ved ikke – nyere end 2015']]],
-      ['Samsung hotel-tv', [['s-hotel','Samsung Hospitality / hotel-tv (HG.. / HE.. modeller)']]],
-      ['Ældre (understøttes ikke)', [['s-old','Ældre end 2015 (C/D/E/F/H-serien)']]]
-    ]
-  },
-  lg: {
-    help: `<p>Modellen står på et klistermærke <b>bag på tv'et</b>, fx <b>55<u>UK</u>6470PLC</b> eller <b>OLED55<u>C1</u>6LA</b>. Bogstaverne efter tommerne fortæller årgangen:</p>
-      <table class="yr"><tr><th>Bogstaver</th><th>År</th></tr>
-      <tr><td>UF / LF / EG</td><td>2015</td></tr><tr><td>UH / LH / B6 C6 E6</td><td>2016</td></tr><tr><td>UJ / LJ / B7 C7</td><td>2017</td></tr>
-      <tr><td>UK / LK / B8 C8</td><td>2018</td></tr><tr><td>UM / LM / SM / B9 C9</td><td>2019</td></tr><tr><td>UN / NANO / BX CX GX</td><td>2020</td></tr>
-      <tr><td>UP / A1 B1 C1 G1</td><td>2021</td></tr><tr><td>UQ / B2 C2</td><td>2022</td></tr><tr><td>UR / B3 C3</td><td>2023</td></tr>
-      <tr><td>UT / B4 C4</td><td>2024</td></tr><tr><td>UA / B5 C5</td><td>2025</td></tr></table>
-      <p>Hotel-tv fra LG har ofte et <b>H</b> i modelnavnet, fx 43<b>U</b>T<b>6</b>61<b>H</b> eller 55<b>US</b>... Er du i tvivl, så vælg bare den nærmeste.</p>`,
-    groups: [
-      ['Almindelige LG-tv (webOS)', [
-        ['l-2015','UF / LF-serien (2015, webOS 2)'],['l-2016','UH / LH / OLED B6 C6 (2016, webOS 3)'],['l-2017','UJ / LJ / OLED B7 C7 (2017, webOS 3.5)'],
-        ['l-2018','UK / LK / OLED B8 C8 (2018, webOS 4)'],['l-2019','UM / LM / SM / OLED B9 C9 (2019, webOS 4.5)'],
-        ['l-2020','UN / NANO / OLED BX CX (2020, webOS 5)'],['l-2021','UP / NANO / OLED C1 (2021, webOS 6)'],['l-2022','UQ / OLED C2 (2022)'],
-        ['l-2023','UR / OLED C3 (2023)'],['l-2024','UT / OLED C4 (2024)'],['l-2025','UA / OLED C5 (2025)'],['l-unknown','Ved ikke – nyere end 2015']]],
-      ['LG hotel-tv', [['l-hotel','LG hotel-tv (Pro:Centric / modeller med H til sidst)']]],
-      ['Ældre (understøttes ikke)', [['l-old','Ældre end 2015 (uden webOS)']]]
-    ]
-  }
-};
-
 // ===== Vejledninger pr. tv =====
 const HOW = {
   samsungExport: `
@@ -717,7 +731,7 @@ const HOW = {
     <details><summary>Jeg kan ikke finde "Overfør kanalliste"</summary><div>
       <p>• Tjek at USB-nøglen sidder i. På nogle tv kommer menupunktet kun frem, når der er en USB-nøgle i.</p>
       <p>• Nogle kabel-udbydere skjuler menuen. Prøv at se under <span class="menu">Udsendelse → Kanalindstillinger</span>.</p>
-      <p>• Er det et hotel-tv, så vælg <b>"Samsung hotel-tv"</b> i trin 1 i stedet.</p></div></details>
+      <p>• Er det et hotel-tv, så sæt flueben i <b>"Det er et hotel-tv"</b> i trin 1.</p></div></details>
     <details><summary>Hvordan ser filen ud, som tv'et laver?</summary><div><p>Den hedder noget i stil med <b>Channel_list_T-KTMDEUC_1132.zip</b>. Det er en zip-fil, men du skal <b>ikke</b> pakke den ud. Lad den være, som den er.</p></div></details>`,
   samsungHotelExport: `
     <div class="note warn"><span class="ic">⚠️</span><p>Hotel-tv fra Samsung har to slags kopi. Siden her kan kun bruge <b>"Overfør kanalliste"</b> (zip-filen). En "Clone TV to USB"-fil kan den ikke læse.</p></div>
@@ -739,7 +753,7 @@ const HOW = {
     <details><summary>Jeg kan ikke finde "Kopiér kanaler"</summary><div>
       <p>• Tjek at USB-nøglen sidder i.</p>
       <p>• Menuerne hedder lidt forskelligt fra model til model. Kig efter noget med <i>kopiér</i>, <i>copy</i>, <i>eksport</i> eller <i>USB</i> under Kanaler.</p>
-      <p>• Er det et hotel-tv, så vælg <b>"LG hotel-tv"</b> i trin 1 i stedet.</p></div></details>
+      <p>• Er det et hotel-tv, så sæt flueben i <b>"Det er et hotel-tv"</b> i trin 1.</p></div></details>
     <details><summary>Hvordan ser filen ud, som tv'et laver?</summary><div><p>Den hedder <b>GlobalClone00001.TLL</b> (tallet kan være anderledes). Ligger der også en fil, der starter med <b>xx</b>, så er det ikke den, du skal bruge.</p></div></details>`,
   lgHotelExport: `
     <ol class="how">
@@ -779,7 +793,7 @@ const HOW = {
 };
 
 // ===== tilstand =====
-const st = { brand: null, model: null, file: null, bytes: null, data: null, listId: null, backupDone: false };
+const st = { brand: null, file: null, bytes: null, data: null, listId: null, backupDone: false };
 let depsPromise = null;
 function deps() {
   if (!depsPromise) depsPromise = (async () => {
@@ -802,33 +816,14 @@ function goStep(n) {
   }
   setTimeout(() => $('#s' + n).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 }
-const isHotel = () => st.model && st.model.endsWith('hotel');
+const isHotel = () => $('#hotelChk').checked;
 
 // ----- trin 1 -----
 $$('#brandChoices .choice').forEach(b => b.addEventListener('click', () => {
   $$('#brandChoices .choice').forEach(x => x.classList.remove('sel'));
-  b.classList.add('sel');
-  st.brand = b.dataset.brand; st.model = null;
-  const M = MODELS[st.brand];
-  $('#modelSel').innerHTML = '<option value="">– Vælg her –</option>' + M.groups.map(([g, items]) =>
-    `<optgroup label="${esc(g)}">${items.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</optgroup>`).join('');
-  $('#modelHelp').innerHTML = M.help;
-  $('#modelNote').innerHTML = '';
-  $('#to2').disabled = true;
-  $('#modelWrap').classList.remove('hidden');
-  if (st.data) resetFile();
-  goStep(1);
+  b.classList.add('sel'); st.brand = b.dataset.brand; $('#to2').disabled = false;
 }));
-$('#modelSel').addEventListener('change', e => {
-  st.model = e.target.value || null;
-  const v = st.model || '';
-  let n = '';
-  if (v.endsWith('old')) n = note('bad', '⛔', '<p><b>Det tv er for gammelt til denne side.</b> Brug i stedet det gratis program <a href="https://github.com/PredatH0r/ChanSort/releases" target="_blank" rel="noopener" style="color:var(--cyan)">ChanSort</a> på en Windows-pc. Det kan de ældre filtyper.</p>');
-  else if (/^l-(202[0-9]|unknown)$/.test(v)) n = note('warn', '⚠️', '<p><b>LG fra 2020 og nyere (webOS 5+):</b> Siden kan godt lave filen, men LG-tv fra de år er kendt for nogle gange at afvise eller ignorere en ændret kanalliste. Prøv på ét tv først, før du laver dem alle. Virker det ikke, kan du sortere direkte på tv\'et under <span class="menu">Kanaler → Kanalhåndtering</span>.</p>');
-  else if (v) n = note('good', '✅', '<p>Den model kan siden klare. Tryk på <b>Næste trin</b>.</p>');
-  $('#modelNote').innerHTML = n;
-  $('#to2').disabled = !v || v.endsWith('old');
-});
+$('#hotelChk').addEventListener('change', e => { $('#hotelLbl').classList.toggle('sel', e.target.checked); });
 $('#to2').addEventListener('click', () => {
   $('#exportHow').innerHTML = st.brand === 'samsung' ? (isHotel() ? HOW.samsungHotelExport : HOW.samsungExport) : (isHotel() ? HOW.lgHotelExport : HOW.lgExport);
   $('#whichFile').innerHTML = st.brand === 'samsung'
@@ -862,7 +857,8 @@ async function openFile(f) {
     data.lists.forEach(l => { l._orig = l.channels.slice(); });
     st.listId = (data.lists.find(l => !l.radio && l.channels.length) || data.lists[0]).id;
     let warn = '';
-    if (st.brand && data.brand.toLowerCase() !== st.brand) warn = note('warn', '🤔', `<p>Du valgte <b>${st.brand === 'lg' ? 'LG' : 'Samsung'}</b> i trin 1, men filen er fra et <b>${data.brand}</b>-tv. Det gør ikke noget – siden bruger filen. Men tjek, at det er det rigtige tv. Vejledningen i trin 6 følger filen.</p>`);
+    if (st.brand && data.brand.toLowerCase() !== st.brand) warn = note('info', '👍', `<p>Du valgte <b>${st.brand === 'lg' ? 'LG' : 'Samsung'}</b> i trin 1, men filen er fra et <b>${data.brand}</b>-tv. Det gør ikke noget, for siden bruger filen. Vejledningen i trin 6 passer til filen.</p>`);
+    if (data.warnWebOs5) warn += note('warn', '⚠️', '<p><b>Det her er et LG-tv fra 2020 eller nyere (webOS 5+).</b> Siden kan godt lave filen, men de tv er kendt for nogle gange at afvise en ændret kanalliste. Prøv på ét tv først, før du laver dem alle.</p>');
     $('#loadMsg').innerHTML = note('good', '✅', `<p>Filen er læst. Den indeholder <b>${total}</b> kanaler.</p>`) + warn;
     $('#fileInfo').innerHTML = `<dt>Fil</dt><dd>${esc(f.name)}</dd><dt>Tv-mærke</dt><dd>${esc(data.brand)}</dd>` +
       (data.model ? `<dt>Model</dt><dd>${esc(data.model)}</dd>` : '') + `<dt>Filtype</dt><dd>${esc(data.format)}</dd>` +
@@ -902,33 +898,55 @@ function curList() { return st.data.lists.find(l => l.id === st.listId); }
 function renderTabs() {
   $('#tabs').innerHTML = st.data.lists.map(l =>
     `<button class="tab ${l.id === st.listId ? 'sel' : ''}" data-id="${esc(l.id)}">${l.radio ? '📻' : '📺'} ${esc(l.title)} <small>(${l.channels.length})</small></button>`).join('') +
-    (st.data.lists.length > 1 ? `<div style="flex-basis:100%;color:var(--mute);font-size:14px">Tv'et har flere lister (fx tv og radio). Den faste rækkefølge bruges på den liste, der er valgt. De fleste skal kun bruge 📺-listen.</div>` : '');
+    (st.data.lists.length > 1 ? `<div style="flex-basis:100%;color:var(--mute);font-size:14px">Tv'et har flere lister (fx tv og radio). Opsætningen bruges på den liste, der er valgt. De fleste skal kun bruge 📺-listen.</div>` : '');
   $$('#tabs .tab').forEach(b => b.addEventListener('click', () => { st.listId = b.dataset.id; $('#tplResult').innerHTML = ''; renderTabs(); renderList(); }));
 }
 let dragIdx = null;
+function visCount(l) { return l.channels.filter(c => !c.hidden).length; }
 function renderList() {
   const l = curList(); const q = $('#search').value.trim().toLowerCase();
-  const ul = $('#chlist');
-  ul.innerHTML = l.channels.map((c, i) => {
-    if (q && !c.name.toLowerCase().includes(q)) return '';
-    return `<li class="ch ${c._hl ? 'hl' : ''}" draggable="true" data-i="${i}">
+  const ul = $('#chlist'); let html = ''; let shownDiv = false;
+  const nHid = l.channels.length - visCount(l);
+  l.channels.forEach((c, i) => {
+    if (c.hidden && !shownDiv) { shownDiv = true; html += `<li class="divider">🙈 Skjulte kanaler (${nHid}). Tv'et springer dem over, når man zapper. Tryk 👁 for at vise en kanal igen.</li>`; }
+    if (q && !c.name.toLowerCase().includes(q)) return;
+    html += `<li class="ch ${c._hl ? 'hl' : ''} ${c.hidden ? 'hid' : ''}" draggable="true" data-i="${i}">
       <span class="grip" title="Træk for at flytte">⋮⋮</span>
-      <span class="nr">${i + 1}</span>
+      <span class="nr" data-a="nr" title="Klik for at give kanalen et bestemt nummer">${i + 1}</span>
       <span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
       ${c.radio && !l.radio ? '<span class="tag">radio</span>' : ''}
       <span class="old">før ${c.oldNr}</span>
+      <button data-a="hide" title="${c.hidden ? 'Vis kanalen igen' : 'Skjul kanalen'}">${c.hidden ? '👁' : '🙈'}</button>
       <button data-a="top" title="Flyt helt op">⤒</button><button data-a="up" title="Flyt én op">▲</button><button data-a="down" title="Flyt én ned">▼</button>
     </li>`;
-  }).join('');
+  });
+  ul.innerHTML = html;
+  $('#counts').innerHTML = `<span class="badge">📺 ${visCount(l)} vises</span>` + (nHid ? `<span class="badge w">🙈 ${nHid} skjult</span>` : '');
 }
+function moveTo(arr, i, j) { const [c] = arr.splice(i, 1); arr.splice(j, 0, c); }
+function firstHidden(arr) { const k = arr.findIndex(c => c.hidden); return k < 0 ? arr.length : k; }
 $('#chlist').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const i = +b.closest('.ch').dataset.i; const arr = curList().channels;
-  let j = i;
-  if (b.dataset.a === 'up') j = Math.max(0, i - 1);
-  if (b.dataset.a === 'down') j = Math.min(arr.length - 1, i + 1);
-  if (b.dataset.a === 'top') j = 0;
-  const [c] = arr.splice(i, 1); arr.splice(j, 0, c);
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const li = b.closest('.ch'); if (!li) return;
+  const i = +li.dataset.i; const arr = curList().channels; const c = arr[i];
+  const a = b.dataset.a;
+  if (a === 'up') moveTo(arr, i, Math.max(0, i - 1));
+  if (a === 'down') moveTo(arr, i, Math.min(arr.length - 1, i + 1));
+  if (a === 'top') moveTo(arr, i, 0);
+  if (a === 'hide') {
+    c.hidden = !c.hidden;
+    if (c.hidden) moveTo(arr, i, arr.length - 1);
+    else { arr.splice(i, 1); arr.splice(firstHidden(arr), 0, c); }
+    toast(c.hidden ? `${c.name} er skjult` : `${c.name} vises igen`);
+  }
+  if (a === 'nr') {
+    const v = prompt(`Hvilket nummer skal "${c.name}" have? (1–${arr.length})`, String(i + 1));
+    if (v == null) return;
+    const n = parseInt(v, 10);
+    if (isNaN(n) || n < 1) { toast('Skriv et tal fra 1 og op'); return; }
+    moveTo(arr, i, Math.min(n, arr.length) - 1);
+    if (c.hidden) { c.hidden = false; toast(`${c.name} vises igen og har nu nr. ${Math.min(n, arr.length)}`); }
+  }
   renderList();
 });
 $('#chlist').addEventListener('dragstart', e => { const li = e.target.closest('.ch'); if (!li) return; dragIdx = +li.dataset.i; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
@@ -937,34 +955,110 @@ $('#chlist').addEventListener('dragover', e => { e.preventDefault(); const li = 
 $('#chlist').addEventListener('drop', e => {
   e.preventDefault(); const li = e.target.closest('.ch'); if (!li || dragIdx == null) return;
   const to = +li.dataset.i; const arr = curList().channels;
-  const [c] = arr.splice(dragIdx, 1); arr.splice(to, 0, c); dragIdx = null; renderList();
+  const c = arr[dragIdx]; moveTo(arr, dragIdx, to); c.hidden = to > 0 && arr[to - 1].hidden;
+  dragIdx = null; renderList();
 });
 $('#search').addEventListener('input', renderList);
 
-function loadTpl() {
-  let saved = null; try { saved = localStorage.getItem('norrona-tv-order'); } catch (e) {}
-  $('#tpl').value = saved || DEFAULT_ORDER.join('\n');
+// ===== Opsætninger =====
+const PKEY = 'norrona-tv-profiles';
+const STD = { name: 'Standard (forslag)', order: DEFAULT_ORDER, hidden: null, std: true };
+function getProfiles() { try { return JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) { return []; } }
+function setProfiles(list) { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { toast('Kunne ikke gemme i browseren'); return false; } }
+function allProfiles() { return [STD].concat(getProfiles()); }
+function selProfile() { return allProfiles().find(p => p.name === $('#profSel').value) || STD; }
+function fillProfiles(selectName) {
+  const list = allProfiles();
+  $('#profSel').innerHTML = list.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.saved ? ' · ' + new Date(p.saved).toLocaleDateString('da-DK') : ''}</option>`).join('');
+  const want = selectName || (list.length > 1 ? list[list.length - 1].name : STD.name);
+  $('#profSel').value = want; showProfile();
 }
-loadTpl();
-$('#saveTpl').addEventListener('click', () => {
-  try { localStorage.setItem('norrona-tv-order', $('#tpl').value); toast('Listen er husket på denne computer ✓'); }
-  catch (e) { toast('Kunne ikke gemme i browseren'); }
-});
-$('#applyTpl').addEventListener('click', () => {
-  const l = curList();
-  const lines = $('#tpl').value.split(/\r?\n/);
-  const r = TVCore.applyTemplate(l._orig.slice(), lines);
-  l.channels.forEach(c => c._hl = false);
+function showProfile() {
+  const p = selProfile();
+  $('#tpl').value = (p.order || []).join('\n');
+  $('#tplHidden').value = (p.hidden || []).join('\n');
+  $('#tplHidden').placeholder = p.std ? 'Standard-forslaget skjuler ingen kanaler' : '';
+  $('#delProf').disabled = !!p.std;
+}
+function lines(id) { return $(id).value.split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+function upsertProfile(p) {
+  const list = getProfiles().filter(x => x.name !== p.name); list.push(p);
+  if (setProfiles(list)) { fillProfiles(p.name); return true; } return false;
+}
+function askName(def) {
+  let name = prompt('Hvad skal opsætningen hedde? (fx "Kahytter Samsung")', def || '');
+  if (name == null) return null; name = name.trim();
+  if (!name) { toast('Opsætningen skal have et navn'); return null; }
+  if (name === STD.name) { toast('Det navn er optaget – vælg et andet'); return null; }
+  if (getProfiles().some(x => x.name === name) && !confirm(`Der findes allerede en opsætning, der hedder "${name}". Vil du erstatte den?`)) return null;
+  return name;
+}
+fillProfiles();
+$('#profSel').addEventListener('change', showProfile);
+$('#applyProf').addEventListener('click', () => {
+  const l = curList(); const p = selProfile();
+  l._orig.forEach(c => { c.hidden = c._oldHidden; c._hl = false; });
+  const prof = { order: lines('#tpl'), hidden: (p.std && !lines('#tplHidden').length) ? null : lines('#tplHidden') };
+  const r = TVCore.applyProfile(l._orig.slice(), prof);
   l.channels = r.order;
-  const hit = new Set(r.order.slice(0, r.matched.length)); hit.forEach(c => c._hl = true);
-  const n = lines.filter(x => x.trim()).length;
-  $('#tplResult').innerHTML = (r.matched.length ? note('good', '✅', `<p>Fandt <b>${r.matched.length} af ${n}</b> kanaler fra listen. De står nu øverst (grønne).</p>`) :
-      note('warn', '🤔', '<p>Ingen af kanalerne fra listen blev fundet på dette tv. Tjek stavningen, og sammenlign med navnene i listen herunder.</p>')) +
-    (r.missing.length && r.matched.length ? `<details><summary>${r.missing.length} kanaler fra listen findes ikke på dette tv</summary><div><p>${r.missing.map(esc).join(', ')}</p><p>Det er helt i orden. De bliver bare sprunget over. Hedder en kanal noget lidt andet på tv'et, så ret navnet i den venstre liste og tryk igen.</p></div></details>` : '');
+  r.order.slice(0, r.matched.length).forEach(c => c._hl = !c.hidden);
+  const n = prof.order.length;
+  $('#tplResult').innerHTML = (r.matched.length ? note('good', '✅', `<p>Opsætningen <b>${esc(p.name)}</b> er brugt. Fandt <b>${r.matched.length} af ${n}</b> kanaler. De står nu øverst (grønne).${r.hiddenCount ? ` <b>${r.hiddenCount}</b> kanaler er skjult.` : ''}</p>`) :
+      note('warn', '🤔', '<p>Ingen af kanalerne fra opsætningen blev fundet på dette tv. Tjek, at du har valgt den rigtige liste (fanerne ovenfor), og sammenlign navnene.</p>')) +
+    (r.missing.length && r.matched.length ? `<details><summary>${r.missing.length} kanaler fra opsætningen findes ikke på dette tv</summary><div><p>${r.missing.map(esc).join(', ')}</p><p>Det er helt i orden. De bliver bare sprunget over.</p></div></details>` : '');
   $('#search').value = ''; renderList();
 });
-$('#sortAZ').addEventListener('click', () => { const l = curList(); l.channels.sort((a, b) => a.name.localeCompare(b.name, 'da')); $('#tplResult').innerHTML = ''; renderList(); });
-$('#sortOld').addEventListener('click', () => { const l = curList(); l.channels = l._orig.slice(); l.channels.forEach(c => c._hl = false); $('#tplResult').innerHTML = ''; renderList(); });
+$('#saveProf').addEventListener('click', () => {
+  const l = curList(); const cur = selProfile();
+  const name = askName(cur.std ? '' : cur.name); if (!name) return;
+  const p = { name, order: l.channels.filter(c => !c.hidden).map(c => c.name), hidden: l.channels.filter(c => c.hidden).map(c => c.name), saved: Date.now(), brand: st.data.brand, model: st.data.model || '' };
+  if (upsertProfile(p)) toast(`Opsætningen "${name}" er gemt ✓`);
+});
+$('#saveTxt').addEventListener('click', () => {
+  const cur = selProfile();
+  const name = cur.std ? askName('') : cur.name; if (!name) return;
+  if (upsertProfile(Object.assign({}, cur, { name, std: undefined, order: lines('#tpl'), hidden: lines('#tplHidden'), saved: Date.now() }))) toast(`Ændringerne er gemt i "${name}" ✓`);
+});
+$('#delProf').addEventListener('click', () => {
+  const cur = selProfile(); if (cur.std) return;
+  if (!confirm(`Vil du slette opsætningen "${cur.name}"? Det kan ikke fortrydes (medmindre du har gemt den som fil).`)) return;
+  setProfiles(getProfiles().filter(x => x.name !== cur.name)); fillProfiles(STD.name); toast('Opsætningen er slettet');
+});
+$('#exportProf').addEventListener('click', async () => {
+  const cur = selProfile();
+  const p = cur.std ? { name: STD.name, order: lines('#tpl'), hidden: lines('#tplHidden') } : cur;
+  const json = JSON.stringify({ app: 'norrona-hotel-tv', version: 1, exported: new Date().toISOString(), profiles: [p] }, null, 2);
+  const fname = 'Norrona-TV-opsaetning-' + p.name.replace(/[^A-Za-z0-9æøåÆØÅ _-]/g, '').trim().replace(/\s+/g, '-') + '.json';
+  const r = await saveBytes(new TextEncoder().encode(json), fname, 'application/json');
+  if (r !== 'abort') toast('Opsætningen er gemt som fil ✓');
+});
+$('#importProf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const ps = (d.profiles || [d]).filter(p => p && p.name && Array.isArray(p.order));
+    if (!ps.length) throw new Error();
+    let list = getProfiles(), last = null;
+    for (const p of ps) {
+      let name = p.name === STD.name ? 'Hentet ' + new Date().toLocaleDateString('da-DK') : p.name;
+      if (list.some(x => x.name === name) && !confirm(`Der findes allerede en opsætning, der hedder "${name}". Vil du erstatte den med den fra filen?`)) continue;
+      list = list.filter(x => x.name !== name);
+      list.push({ name, order: p.order, hidden: Array.isArray(p.hidden) ? p.hidden : [], saved: p.saved || Date.now(), brand: p.brand, model: p.model });
+      last = name;
+    }
+    if (last && setProfiles(list)) { fillProfiles(last); toast(`Opsætningen "${last}" er hentet ✓`); }
+  } catch (err) { toast('Filen er ikke en opsætning fra denne side'); }
+});
+$('#hideRest').addEventListener('click', () => {
+  const l = curList();
+  if (!l.channels.some(c => c._hl)) { toast('Der er ingen grønne kanaler. Brug en opsætning først.'); return; }
+  let n = 0; l.channels.forEach(c => { if (!c._hl && !c.hidden) { c.hidden = true; n++; } });
+  l.channels = l.channels.filter(c => !c.hidden).concat(l.channels.filter(c => c.hidden));
+  toast(`${n} kanaler er skjult`); renderList();
+});
+$('#showAll').addEventListener('click', () => { const l = curList(); l.channels.forEach(c => c.hidden = false); toast('Alle kanaler vises'); renderList(); });
+$('#sortAZ').addEventListener('click', () => { const l = curList(); l.channels.sort((a, b) => (a.hidden - b.hidden) || a.name.localeCompare(b.name, 'da')); $('#tplResult').innerHTML = ''; renderList(); });
+$('#sortOld').addEventListener('click', () => { const l = curList(); l.channels = l._orig.slice(); l.channels.forEach(c => { c._hl = false; c.hidden = c._oldHidden; }); $('#tplResult').innerHTML = ''; renderList(); });
 $('#to5').addEventListener('click', () => {
   const sup = window.showSaveFilePicker;
   $('#saveHow').innerHTML = (sup
@@ -989,7 +1083,7 @@ $('#saveBtn').addEventListener('click', async () => {
     const r = await st.data.save();
     const how = await saveBytes(r.bytes, st.file.name);
     if (how === 'abort') { $('#saveMsg').innerHTML = note('warn', '↩️', '<p>Du lukkede vinduet uden at gemme. Tryk på knappen igen.</p>'); return; }
-    $('#saveMsg').innerHTML = note('good', '✅', `<p><b>Færdig!</b> ${r.changed} kanaler har fået nyt nummer. ${how === 'picker' ? 'Filen er gemt der, hvor du valgte.' : 'Filen ligger i Overførsler – husk at kopiere den over på USB-nøglen.'}</p>`);
+    $('#saveMsg').innerHTML = note('good', '✅', `<p><b>Færdig!</b> ${r.changed} kanaler er ændret (nyt nummer eller skjult/vist). ${how === 'picker' ? 'Filen er gemt der, hvor du valgte.' : 'Filen ligger i Overførsler – husk at kopiere den over på USB-nøglen.'}</p>`);
     const b = st.data.brand === 'Samsung' ? (isHotel() ? HOW.samsungHotelImport : HOW.samsungImport) : (isHotel() ? HOW.lgHotelImport : HOW.lgImport);
     $('#importHow').innerHTML = b + (st.data.warnWebOs5 ? note('warn', '⚠️', '<p>LG webOS 5+: Viser tv\'et stadig den gamle rækkefølge efter importen, så sluk tv\'et helt (træk stikket i 10 sekunder), og prøv importen én gang til.</p>') : '');
     goStep(6);
@@ -999,9 +1093,8 @@ $('#saveBtn').addEventListener('click', async () => {
   } finally { btn.disabled = false; }
 });
 $('#restart').addEventListener('click', () => {
-  resetFile(); st.brand = st.model = null;
-  $$('#brandChoices .choice').forEach(x => x.classList.remove('sel'));
-  $('#modelWrap').classList.add('hidden'); $('#tplResult').innerHTML = ''; $('#saveMsg').innerHTML = '';
+  resetFile(); st.brand = null; $('#to2').disabled = true;
+  $$('#brandChoices .choice').forEach(x => x.classList.remove('sel')); $('#tplResult').innerHTML = ''; $('#saveMsg').innerHTML = '';
   goStep(1); window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 })();

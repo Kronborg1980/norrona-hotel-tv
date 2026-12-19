@@ -93,7 +93,8 @@
       if (!name && f.vchName) name = cleanName(utf8OrLatin1(str2bin(xmlUnescape(f.vchName))));
       const key = src + (radio ? '-radio' : '-tv');
       if (!lists[key]) lists[key] = { id: key, source: src, radio, title: SOURCE_NAMES[src] + (radio ? ' – Radio' : ' – TV'), channels: [] };
-      lists[key].channels.push({ name: name || '(uden navn)', oldNr: pr & 0x3FFF, radio, _it: it });
+      const hid = f.isSkipped === '1' || f.isInvisable === '1';
+      lists[key].channels.push({ name: name || '(uden navn)', oldNr: pr & 0x3FFF, radio, hidden: hid, _oldHidden: hid, _it: it });
     }
     const out = Object.values(lists);
     out.forEach(l => l.channels.sort((a, b) => a.oldNr - b.oldNr));
@@ -102,11 +103,19 @@
       async save() {
         const edits = [];
         for (const l of out) for (const c of l.channels) {
-          if (c.newNr == null || c.newNr === c.oldNr) continue;
+          const nrCh = c.newNr != null && c.newNr !== c.oldNr, hidCh = !!c.hidden !== !!c._oldHidden;
+          if (!nrCh && !hidCh) continue;
           let t = s.substring(c._it.start, c._it.end);
-          const nr = c.newNr | (c.radio ? 0x4000 : 0);
-          t = t.replace(/(<prNum[^>]*>)[^<]*(<\/prNum>)/, '$1' + nr + '$2');
-          t = t.replace(/(<isUserSelCHNo[^>]*>)[^<]*(<\/isUserSelCHNo>)/, '$11$2');
+          if (nrCh) {
+            const nr = c.newNr | (c.radio ? 0x4000 : 0);
+            t = t.replace(/(<prNum[^>]*>)[^<]*(<\/prNum>)/, '$1' + nr + '$2');
+            t = t.replace(/(<isUserSelCHNo[^>]*>)[^<]*(<\/isUserSelCHNo>)/, '$11$2');
+          }
+          if (hidCh) {
+            const v = c.hidden ? '1' : '0';
+            t = t.replace(/(<isSkipped[^>]*>)[^<]*(<\/isSkipped>)/, '$1' + v + '$2');
+            t = t.replace(/(<isInvisable[^>]*>)[^<]*(<\/isInvisable>)/, '$1' + v + '$2');
+          }
           edits.push({ start: c._it.start, end: c._it.end, text: t });
         }
         edits.sort((a, b) => b.start - a.start);
@@ -192,7 +201,8 @@
       if (!name && o.chNameBase64) { try { name = decodeDvbName(str2bin(atob(o.chNameBase64))); } catch (e) {} }
       const key = src + (radio ? '-radio' : '-tv');
       if (!lists[key]) lists[key] = { id: key, source: src, radio, title: SOURCE_NAMES[src] + (radio ? ' – Radio' : ' – TV'), channels: [] };
-      lists[key].channels.push({ name: name || '(uden navn)', oldNr: major & 0x3FFF, radio, _span: [a, b] });
+      const hid = o.skipped === true || o.Invisible === true;
+      lists[key].channels.push({ name: name || '(uden navn)', oldNr: major & 0x3FFF, radio, hidden: hid, _oldHidden: hid, _span: [a, b] });
     }
     const out = Object.values(lists);
     out.forEach(l => l.channels.sort((x, y) => x.oldNr - y.oldNr));
@@ -201,14 +211,21 @@
       async save() {
         const edits = [];
         for (const l of out) for (const c of l.channels) {
-          if (c.newNr == null || c.newNr === c.oldNr) continue;
+          const nrCh = c.newNr != null && c.newNr !== c.oldNr, hidCh = !!c.hidden !== !!c._oldHidden;
+          if (!nrCh && !hidCh) continue;
           const [a, b] = c._span;
           let t = s.substring(a, b);
           const sp = topLevelValueSpans(t);
           const rep = [];
-          if (sp.majorNumber) rep.push([sp.majorNumber, String(c.newNr | (c.radio ? 0x4000 : 0))]);
-          if (sp.userEditChNumber) rep.push([sp.userEditChNumber, 'true']);
-          if (sp.userSelCHNo) rep.push([sp.userSelCHNo, 'true']);
+          if (nrCh) {
+            if (sp.majorNumber) rep.push([sp.majorNumber, String(c.newNr | (c.radio ? 0x4000 : 0))]);
+            if (sp.userEditChNumber) rep.push([sp.userEditChNumber, 'true']);
+            if (sp.userSelCHNo) rep.push([sp.userSelCHNo, 'true']);
+          }
+          if (hidCh) {
+            if (sp.skipped) rep.push([sp.skipped, c.hidden ? 'true' : 'false']);
+            if (sp.Invisible) rep.push([sp.Invisible, c.hidden ? 'true' : 'false']);
+          }
           rep.sort((x, y) => y[0][0] - x[0][0]);
           for (const [[p, q], v] of rep) t = t.substring(0, p) + v + t.substring(q);
           edits.push({ start: a, end: b, text: t });
@@ -273,7 +290,7 @@
       if (!table) { db.close(); continue; }
       try { db.run('REINDEX'); } catch (err) {}
       const q = (withElim) => db.exec(
-        'select cast(SRV.srvId as text), major, srvType, cast(srvName as blob), chType' + (withElim ? ', elim' : ', 0') +
+        'select cast(SRV.srvId as text), major, srvType, cast(srvName as blob), chType, ' + (withElim ? 'elim' : '0') + ', ifnull(SRV.hidden,0), ifnull(SRV.numSel,1)' +
         ' from ' + table + ' inner join SRV on SRV.srvId=' + table + '.srvId inner join CHNL on CHNL.chId=SRV.chId');
       let res; try { res = q(true); } catch (err) { res = q(false); }
       const rows = (res[0] || { values: [] }).values;
@@ -281,16 +298,18 @@
       const chans = [];
       let chType = null;
       for (const r of rows) {
-        const [id, major, srvType, nameBlob, ct, elim] = r;
+        const [id, major, srvType, nameBlob, ct, elim, hidden, numSel] = r;
         if (elim) continue;
         if (seen.has(id)) continue; seen.add(id);
         if (major === -1 || major == null) continue;
         chType = ct;
-        chans.push({ name: decodeSamsungName(nameBlob) || '(uden navn)', oldNr: Number(major), radio: RADIO_TYPES.includes(Number(srvType)), _id: id });
+        const hid = !!Number(hidden) || !Number(numSel);
+        chans.push({ name: decodeSamsungName(nameBlob) || '(uden navn)', oldNr: Number(major), radio: RADIO_TYPES.includes(Number(srvType)), hidden: hid, _oldHidden: hid, _id: id });
       }
       if (!src) src = chType === 4 || chType === 3 ? 'cable' : chType === 7 ? 'sat' : 'antenna';
       chans.sort((a, b) => a.oldNr - b.oldNr);
-      dbs.push({ entry: e, db, list: { id: 'sam-' + base, source: src, radio: false, title: SOURCE_NAMES[src] + ' (' + base + ')', channels: chans } });
+      const srvCols = ((db.exec('pragma table_info(SRV)')[0] || { values: [] }).values).map(v => String(v[1]));
+      dbs.push({ entry: e, db, srvCols, list: { id: 'sam-' + base, source: src, radio: false, title: SOURCE_NAMES[src] + ' (' + base + ')', channels: chans } });
     }
     if (!dbs.length) throw new Error('Zip-filen indeholder ingen Samsung-kanalliste.');
     const lists = dbs.map(d => d.list).filter(l => l.channels.length);
@@ -302,13 +321,21 @@
         for (const d of dbs) {
           let any = false;
           const stmt = d.db.prepare('update SRV set major=? where srvId=cast(? as integer)');
+          const hidSet = ['hidden', 'hideGuide'].filter(x => d.srvCols.includes(x)).map(x => x + '=@h');
+          if (d.srvCols.includes('numSel')) hidSet.push('numSel=@n');
+          const stmtH = hidSet.length ? d.db.prepare('update SRV set ' + hidSet.join(',') + ' where srvId=cast(@id as integer)') : null;
           for (const c of d.list.channels) {
+            if (stmtH && !!c.hidden !== !!c._oldHidden) {
+              stmtH.run({ '@h': c.hidden ? 1 : 0, '@n': c.hidden ? 0 : 1, '@id': String(c._id) });
+              if (d.db.getRowsModified() !== 1) throw new Error('Kunne ikke skjule kanal ' + c.name + ' – filen er ikke ændret.');
+              any = true; if (c.newNr == null || c.newNr === c.oldNr) changed++;
+            }
             if (c.newNr == null || c.newNr === c.oldNr) continue;
             stmt.run([c.newNr, String(c._id)]);
             if (d.db.getRowsModified() !== 1) throw new Error('Kunne ikke opdatere kanal ' + c.name + ' – filen er ikke ændret.');
             any = true; changed++;
           }
-          stmt.free();
+          stmt.free(); if (stmtH) stmtH.free();
           if (any) { try { d.db.run('REINDEX'); } catch (e) {} newBytes.set(d.entry.name, d.db.export()); }
         }
         const out = new deps.JSZip();
@@ -355,9 +382,20 @@
     const rest = channels.filter(c => !used.has(c));
     return { order: first.concat(rest), matched, missing: lines.filter(l => !matched.includes(l)) };
   }
+  // Opsætning: { order:[navne], hidden:[navne] }. Skjulte kanaler lægges bagerst.
+  function applyProfile(channels, profile) {
+    const r = applyTemplate(channels, profile.order || []);
+    const hid = (profile.hidden || []).map(x => x.trim()).filter(Boolean);
+    const hidN = new Set(hid.map(norm));
+    let hiddenCount = 0;
+    if (profile.hidden) for (const c of r.order) { c.hidden = hidN.has(norm(c.name)); if (c.hidden) hiddenCount++; }
+    r.order = r.order.filter(c => !c.hidden).concat(r.order.filter(c => c.hidden));
+    r.hiddenCount = hiddenCount;
+    return r;
+  }
   function renumber(channels, startAt) {
     channels.forEach((c, i) => { c.newNr = (startAt || 1) + i; });
   }
 
-  root.TVCore = { load, applyTemplate, renumber, _topLevelValueSpans: topLevelValueSpans };
+  root.TVCore = { load, applyTemplate, applyProfile, renumber, _topLevelValueSpans: topLevelValueSpans };
 })(typeof window !== 'undefined' ? window : globalThis);

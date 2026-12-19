@@ -7,7 +7,8 @@ Webside, hvor receptionen på MS Norröna kan sætte tv-kanalerne i fast rækkef
 ## Sådan virker det
 1. Tv'et eksporterer sin kanalliste til en USB-nøgle.
 2. Filen åbnes på siden. Al behandling sker lokalt i browseren, så intet bliver uploadet.
-3. Kanalerne sorteres efter hotellets faste rækkefølge, eller man flytter dem selv.
+3. Kanalerne sorteres med en gemt opsætning, eller man flytter, nummererer og skjuler dem selv.
+   Opsætninger gemmes i browseren og kan eksporteres eller importeres som .json-fil.
 4. Den nye fil gemmes på USB-nøglen og importeres på tv'et.
 
 Siden guider brugeren trin for trin.
@@ -22,9 +23,9 @@ Siden guider brugeren trin for trin.
 Disse understøttes ikke: Samsung `.scm` (før 2015), binære LG `xx*.TLL`, LG hotel-`.TLX` og Samsung "Clone TV to USB"-filer.
 
 ## Sikkerhed
-- Kun kanalnumre ændres. Alt andet i filen bevares byte for byte.
-  - Samsung: `SRV.major`
-  - LG: `prNum` og `isUserSelCHNo`, og på webOS 5+ `majorNumber`, `userEditChNumber` og `userSelCHNo`
+- Kun kanalnumre og skjult/vist ændres. Alt andet i filen bevares byte for byte.
+  - Samsung: `SRV.major`, `hidden`, `hideGuide` og `numSel`
+  - LG: `prNum`, `isUserSelCHNo`, `isSkipped` og `isInvisable`. På webOS 5+ også `majorNumber`, `userEditChNumber`, `userSelCHNo`, `skipped` og `Invisible`
 - Brugeren skal gemme en sikkerhedskopi af originalen, før man kan gå videre.
 - Formaterne følger [ChanSort](https://github.com/PredatH0r/ChanSort). Logikken er testet mod ChanSorts eksempelfiler.
 

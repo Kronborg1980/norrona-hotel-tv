@@ -30,8 +30,10 @@ const files = [
     for (const l of m.lists) {
       const sorted = [...l.channels].sort((a, b) => a.name.localeCompare(b.name));
       const tpl = TV.applyTemplate(sorted, ['Das Erste HD', 'ZDF', 'ORF2', 'rtl', 'nonexistent']);
+      tpl.order.forEach((c, i) => { if (i % 7 === 3) c.hidden = !c.hidden; });
       TV.renumber(tpl.order, 1);
       l.channels = tpl.order;
+      expect[l.id + 'H'] = tpl.order.map(c => !!c.hidden);
       expect[l.id] = tpl.order.map(c => c.name);
       if (l === m.lists[0]) console.log('  skabelon ramte:', tpl.matched, 'mangler:', tpl.missing);
     }
@@ -42,7 +44,7 @@ const files = [
     for (const l of m2.lists) {
       const got = l.channels.map(c => c.name);
       const exp = expect[l.id];
-      const numsOk = l.channels.every((c, i) => c.oldNr === i + 1);
+      const numsOk = l.channels.every((c, i) => c.oldNr === i + 1) && JSON.stringify(l.channels.map(c => !!c.hidden)) === JSON.stringify(expect[l.id + 'H']);
       const ok = exp && JSON.stringify(got) === JSON.stringify(exp) && numsOk;
       if (!ok) { fail++; console.log(`  FEJL i ${l.title}`, got.slice(0, 5), exp && exp.slice(0, 5)); }
     }
@@ -52,11 +54,11 @@ const files = [
       if (m.format.includes('XML')) {
         const la = a.split('\n'), lb = b.split('\n');
         if (la.length !== lb.length) { fail++; console.log('  FEJL linjeantal'); }
-        const bad = la.filter((x, i) => x !== lb[i] && !/^<(prNum|isUserSelCHNo)>/.test(x));
+        const bad = la.filter((x, i) => x !== lb[i] && !/^<(prNum|isUserSelCHNo|isSkipped|isInvisable)>/.test(x));
         console.log('  ændrede linjer:', la.filter((x, i) => x !== lb[i]).length, 'uventede:', bad.length);
         if (bad.length) { fail++; console.log(bad.slice(0, 3)); }
       } else {
-        const strip = s => s.replace(/"(majorNumber|userEditChNumber|userSelCHNo)":[^,}]+/g, '"$1":X');
+        const strip = s => s.replace(/"(majorNumber|userEditChNumber|userSelCHNo|skipped|Invisible)":[^,}]+/g, '"$1":X');
         const same = strip(a) === strip(b);
         console.log('  kun majorNumber/userEdit/userSel ændret:', same);
         if (!same) fail++;
@@ -73,7 +75,7 @@ const files = [
         const tabs = d1.exec("select name from sqlite_master where type='table'")[0].values.map(v => v[0]);
         let diffs = 0;
         for (const t of tabs) {
-          const cols = d1.exec(`pragma table_info(${t})`)[0].values.map(v => v[1]).filter(c => !(t.toUpperCase() === 'SRV' && c === 'major'));
+          const cols = d1.exec(`pragma table_info(${t})`)[0].values.map(v => v[1]).filter(c => !(t.toUpperCase() === 'SRV' && ['major','hidden','hideGuide','numSel'].includes(c)));
           const sel = `select ${cols.map(c => `quote("${c}")`).join('||\',\'||')} from ${t} order by rowid`;
           const x = JSON.stringify(d1.exec(sel)), y = JSON.stringify(d2.exec(sel));
           if (x !== y) { diffs++; console.log('  FEJL tabel ændret:', n, t); }
