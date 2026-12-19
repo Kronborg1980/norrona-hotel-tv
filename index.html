@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Lasse Kronborg">
+<title>Norröna Hotel TV – kanaler i rigtig rækkefølge</title>
+<style>
+:root{
+  --bg:#050816; --glass:rgba(255,255,255,.07); --glass2:rgba(255,255,255,.12); --line:rgba(255,255,255,.16);
+  --txt:#eef3ff; --mute:#a9b4d6; --cyan:#33e6ff; --pink:#ff3fd8; --violet:#8b5cff; --green:#3dffa8; --amber:#ffc23d; --red:#ff5d73;
+  --r:22px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{min-height:100vh;overflow-x:hidden}
+/* LED-baggrund */
+.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(1200px 700px at 10% -10%,#1b1050 0%,transparent 60%),radial-gradient(900px 600px at 110% 10%,#032a45 0%,transparent 60%),var(--bg)}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:float 18s ease-in-out infinite}
+.o1{width:420px;height:420px;background:var(--violet);top:-80px;left:-60px}
+.o2{width:380px;height:380px;background:var(--cyan);top:30%;right:-120px;animation-delay:-6s}
+.o3{width:340px;height:340px;background:var(--pink);bottom:-120px;left:30%;animation-delay:-12s;opacity:.4}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,30px)}}
+.ledbar{position:fixed;left:0;right:0;height:3px;z-index:5;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink),var(--cyan));background-size:300% 100%;animation:led 6s linear infinite;box-shadow:0 0 14px var(--cyan),0 0 30px var(--violet)}
+.ledbar.top{top:0}.ledbar.bot{bottom:0}
+@keyframes led{to{background-position:300% 0}}
+
+.wrap{max-width:980px;margin:0 auto;padding:34px 18px 90px}
+header{text-align:center;margin-bottom:26px}
+.ship{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);padding:6px 14px;border:1px solid rgba(51,230,255,.4);border-radius:99px;background:rgba(51,230,255,.08);box-shadow:0 0 18px rgba(51,230,255,.25)}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:16px 0 8px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#bfe9ff 40%,#ffb8f2);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(139,92,255,.35)}
+.lead{color:var(--mute);max-width:640px;margin:0 auto;font-size:18px}
+
+.glass{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+/* LED-kant på det aktive trin */
+.step{padding:26px;margin:18px 0;transition:opacity .3s}
+.step.locked{opacity:.38;pointer-events:none;filter:saturate(.4)}
+.step.active::before{content:"";position:absolute;inset:-1.5px;border-radius:calc(var(--r) + 1px);padding:1.5px;background:conic-gradient(from var(--a,0deg),var(--cyan),var(--violet),var(--pink),var(--cyan));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 5s linear infinite;pointer-events:none}
+.step.active{box-shadow:0 0 0 1px rgba(51,230,255,.15),0 0 40px rgba(51,230,255,.18),0 10px 40px rgba(0,0,0,.35)}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes spin{to{--a:360deg}}
+.step.done .num{background:var(--green);box-shadow:0 0 16px var(--green);color:#03210f}
+.step.done .num::after{content:"✓"}
+.step.done .num span{display:none}
+.sh{display:flex;gap:16px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#061226;background:linear-gradient(135deg,var(--cyan),var(--violet));box-shadow:0 0 18px rgba(51,230,255,.6)}
+.sh h2{margin:2px 0 2px;font-size:24px}
+.sh p{margin:0;color:var(--mute)}
+
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:12px 0}
+.choice{cursor:pointer;padding:20px;border-radius:18px;border:1px solid var(--line);background:var(--glass);color:var(--txt);text-align:left;font:inherit;transition:.2s}
+.choice:hover{background:var(--glass2);transform:translateY(-2px)}
+.choice b{display:block;font-size:22px;margin-bottom:4px}
+.choice small{color:var(--mute)}
+.choice.sel{border-color:var(--cyan);background:rgba(51,230,255,.12);box-shadow:0 0 0 1px var(--cyan),0 0 24px rgba(51,230,255,.35)}
+
+label.lbl{display:block;font-weight:700;margin:16px 0 6px}
+select,input[type=text],textarea{width:100%;font:inherit;color:var(--txt);background:rgba(5,8,22,.55);border:1px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(51,230,255,.2)}
+select option,select optgroup{background:#0c1230;color:var(--txt)}
+textarea{min-height:220px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;font:inherit;font-weight:700;font-size:17px;color:#04121f;padding:15px 24px;border-radius:16px;border:0;background:linear-gradient(135deg,var(--cyan),#7df3ff);box-shadow:0 0 22px rgba(51,230,255,.45);transition:.2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 0 32px rgba(51,230,255,.7)}
+.btn.big{font-size:20px;padding:18px 30px;width:100%}
+.btn.pink{background:linear-gradient(135deg,var(--pink),#ff8ae9);box-shadow:0 0 22px rgba(255,63,216,.45);color:#25001d}
+.btn.ghost{background:var(--glass);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{background:var(--glass2)}
+.btn.green{background:linear-gradient(135deg,var(--green),#a8ffd8);box-shadow:0 0 22px rgba(61,255,168,.45);color:#03210f}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+
+ol.how{counter-reset:h;list-style:none;padding:0;margin:14px 0}
+ol.how li{counter-increment:h;position:relative;padding:12px 14px 12px 56px;margin:8px 0;background:rgba(5,8,22,.4);border:1px solid var(--line);border-radius:14px}
+ol.how li::before{content:counter(h);position:absolute;left:12px;top:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:rgba(139,92,255,.35);border:1px solid var(--violet);box-shadow:0 0 10px rgba(139,92,255,.5)}
+.key{display:inline-block;padding:1px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);font-weight:700;font-size:.92em;white-space:nowrap}
+.menu{color:var(--cyan);font-weight:700}
+
+.note{padding:14px 16px;border-radius:14px;margin:12px 0;border:1px solid;display:flex;gap:12px;align-items:flex-start}
+.note .ic{font-size:22px;line-height:1}
+.note.info{border-color:rgba(51,230,255,.45);background:rgba(51,230,255,.08)}
+.note.warn{border-color:rgba(255,194,61,.55);background:rgba(255,194,61,.09)}
+.note.bad{border-color:rgba(255,93,115,.6);background:rgba(255,93,115,.1)}
+.note.good{border-color:rgba(61,255,168,.55);background:rgba(61,255,168,.08)}
+.note p{margin:0}
+
+details{margin:10px 0;border:1px solid var(--line);border-radius:14px;background:rgba(5,8,22,.35)}
+summary{cursor:pointer;padding:13px 16px;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";display:inline-block;width:24px;color:var(--cyan)}
+details[open] summary::before{content:"－"}
+details>div{padding:0 16px 14px 40px;color:#d6defa}
+
+.drop{display:block;text-align:center;padding:40px 18px;border:2px dashed rgba(51,230,255,.5);border-radius:20px;background:rgba(51,230,255,.05);cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{background:rgba(51,230,255,.13);box-shadow:0 0 30px rgba(51,230,255,.3) inset}
+.drop .big{font-size:44px}
+.drop b{display:block;font-size:20px;margin:6px 0}
+.drop input{display:none}
+
+.fileinfo{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:12px 0;padding:14px 16px;border-radius:14px;background:rgba(5,8,22,.45);border:1px solid var(--line)}
+.fileinfo dt{color:var(--mute)} .fileinfo dd{margin:0;font-weight:700;word-break:break-all}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{cursor:pointer;font:inherit;color:var(--txt);padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--glass)}
+.tab.sel{border-color:var(--pink);background:rgba(255,63,216,.15);box-shadow:0 0 16px rgba(255,63,216,.35)}
+.tab small{color:var(--mute)}
+
+.split{display:grid;grid-template-columns:1fr 1.25fr;gap:18px}
+@media(max-width:820px){.split{grid-template-columns:1fr}}
+.panel{padding:16px;border-radius:18px;background:rgba(5,8,22,.4);border:1px solid var(--line)}
+.panel h3{margin:0 0 6px;font-size:18px}
+.panel p.s{margin:0 0 10px;color:var(--mute);font-size:14px}
+
+.chlist{list-style:none;margin:10px 0 0;padding:0;max-height:520px;overflow:auto;border-radius:12px}
+.ch{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:4px 0;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid transparent;user-select:none}
+.ch.dragging{opacity:.4}
+.ch.over{border-color:var(--cyan);box-shadow:0 0 12px rgba(51,230,255,.4)}
+.ch .grip{cursor:grab;color:var(--mute);font-size:18px;padding:0 4px}
+.ch .nr{min-width:46px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;color:var(--cyan);text-shadow:0 0 10px rgba(51,230,255,.6)}
+.ch .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch .old{color:var(--mute);font-size:12px;white-space:nowrap}
+.ch .tag{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.ch button{cursor:pointer;font:inherit;font-size:14px;color:var(--txt);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;width:32px;height:30px}
+.ch button:hover{background:rgba(51,230,255,.2)}
+.ch.hl{background:rgba(61,255,168,.08)}
+
+.result{white-space:pre-wrap}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(61,255,168,.15);color:var(--green);border:1px solid rgba(61,255,168,.4)}
+.badge.w{background:rgba(255,194,61,.15);color:var(--amber);border-color:rgba(255,194,61,.4)}
+table.yr{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.yr td,table.yr th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+footer{text-align:center;color:var(--mute);font-size:13px;margin-top:40px}
+footer a{color:var(--cyan)}
+.hidden{display:none!important}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.3);border-top-color:var(--cyan);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.3s;z-index:10;padding:12px 20px;border-radius:14px;background:rgba(10,16,40,.9);border:1px solid var(--cyan);box-shadow:0 0 24px rgba(51,230,255,.4);font-weight:700}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="ledbar top"></div><div class="ledbar bot"></div>
+
+<div class="wrap">
+<header>
+  <span class="ship">⚓ MS Norröna · Reception</span>
+  <h1>Norröna Hotel TV</h1>
+  <p class="lead">Sæt tv-kanalerne i den rigtige rækkefølge på kahyt-tv'erne. Følg trinene oppefra og ned. Du kan ikke gøre noget forkert her, for den originale kanalliste bliver gemt først.</p>
+</header>
+
+<div class="glass step" style="padding:20px 24px">
+  <details>
+    <summary>Hvad gør denne side? (læs mig først, hvis det er første gang)</summary>
+    <div>
+      <p>Et tv husker sine kanaler i en lille fil inde i sig selv. Den fil kan tv'et kopiere over på en USB-nøgle. Herefter gør du sådan:</p>
+      <ol>
+        <li>Tv'et kopierer sin kanalliste over på en USB-nøgle.</li>
+        <li>Du sætter USB-nøglen i computeren og åbner filen her på siden.</li>
+        <li>Siden sætter kanalerne i rigtig rækkefølge (fx DR1 = 1, DR2 = 2 …).</li>
+        <li>Du gemmer den nye fil på USB-nøglen og sætter den i tv'et igen.</li>
+        <li>Tv'et læser den nye liste, og kanalerne står nu i rigtig rækkefølge.</li>
+      </ol>
+      <p>Det tager ca. 5–10 minutter pr. tv. Har I mange tv af samme model, skal du kun lave filen én gang og kan bruge den samme fil på dem alle.</p>
+      <p><b>Ingenting sendes på internettet.</b> Filen bliver kun behandlet i din egen browser.</p>
+      <p><b>Du skal bruge:</b> En USB-nøgle (gerne tom), en computer med Chrome eller Edge og fjernbetjeningen til tv'et.</p>
+    </div>
+  </details>
+</div>
+
+<!-- TRIN 1 -->
+<section class="glass step active" id="s1">
+  <div class="sh"><div class="num"><span>1</span></div><div><h2>Hvilket tv er det?</h2><p>Tryk på mærket. Mærket står forneden på forsiden af tv'et.</p></div></div>
+  <div class="choices" id="brandChoices">
+    <button class="choice" data-brand="samsung"><b>Samsung</b><small>Står med hvide bogstaver under skærmen</small></button>
+    <button class="choice" data-brand="lg"><b>LG</b><small>Står med "LG" og et rødt smiley-logo</small></button>
+  </div>
+  <div id="modelWrap" class="hidden">
+    <label class="lbl" for="modelSel">Vælg tv-modellen (serien)</label>
+    <select id="modelSel"></select>
+    <details>
+      <summary>Hvor finder jeg modellen?</summary>
+      <div id="modelHelp"></div>
+    </details>
+    <div id="modelNote"></div>
+    <div class="row"><button class="btn" id="to2" disabled>Næste trin ↓</button></div>
+  </div>
+</section>
+
+<!-- TRIN 2 -->
+<section class="glass step locked" id="s2">
+  <div class="sh"><div class="num"><span>2</span></div><div><h2>Kopiér kanallisten fra tv'et til USB-nøglen</h2><p>Det her foregår ved tv'et med fjernbetjeningen.</p></div></div>
+  <div class="note info"><span class="ic">💡</span><p>USB-nøglen skal være formateret som <b>FAT32</b>. Det er de fleste nøgler fra fabrikken. Hvis tv'et siger "Ingen USB-enhed", så prøv en anden nøgle.</p></div>
+  <div id="exportHow"></div>
+  <div class="row"><button class="btn" id="to3">Jeg har gjort det – næste trin ↓</button></div>
+</section>
+
+<!-- TRIN 3 -->
+<section class="glass step locked" id="s3">
+  <div class="sh"><div class="num"><span>3</span></div><div><h2>Sæt USB-nøglen i computeren og vælg filen</h2><p>Tag nøglen ud af tv'et og sæt den i computeren.</p></div></div>
+  <div id="whichFile"></div>
+  <label class="drop" id="drop">
+    <input type="file" id="fileIn" accept=".zip,.tll,.TLL,.xml">
+    <div class="big">📂</div>
+    <b>Klik her for at vælge filen fra USB-nøglen</b>
+    <span style="color:var(--mute)">eller træk filen herind med musen</span>
+  </label>
+  <div id="loadMsg"></div>
+  <div id="fileBox" class="hidden">
+    <dl class="fileinfo" id="fileInfo"></dl>
+    <div class="note warn"><span class="ic">🛟</span><div><p><b>Gem først en sikkerhedskopi.</b> Hvis noget går galt, kan tv'et altid få sin gamle kanalliste tilbage med denne fil. Tryk på knappen, og læg kopien et sikkert sted (fx Skrivebordet). Den hedder det samme som originalen, men med <b>ORIGINAL-</b> foran.</p>
+    <div class="row"><button class="btn pink" id="backupBtn">⬇ Gem sikkerhedskopi</button></div></div></div>
+    <div class="row"><button class="btn" id="to4" disabled>Næste trin ↓</button><span id="backupHint" style="align-self:center;color:var(--mute)">Gem sikkerhedskopien først</span></div>
+  </div>
+</section>
+
+<!-- TRIN 4 -->
+<section class="glass step locked" id="s4">
+  <div class="sh"><div class="num"><span>4</span></div><div><h2>Sæt kanalerne i rækkefølge</h2><p>Den nemmeste vej: tryk på den store knap. Så kommer hotellets faste kanaler øverst.</p></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="split">
+    <div class="panel">
+      <h3>Hotellets faste rækkefølge</h3>
+      <p class="s">Én kanal pr. linje, i den rækkefølge de skal stå. Navnet skal ligne det, der står i listen til højre. Store og små bogstaver betyder ikke noget, og "HD" til sidst må gerne mangle.</p>
+      <textarea id="tpl" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn big" id="applyTpl">✨ Brug den faste rækkefølge</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="saveTpl">💾 Husk listen på denne computer</button>
+      </div>
+      <details>
+        <summary>Hvad sker der, når jeg trykker?</summary>
+        <div>
+          <p>Siden finder kanalerne fra din liste og sætter dem øverst som nr. 1, 2, 3 … i præcis den rækkefølge, du har skrevet. Alle de andre kanaler kommer bagefter i den rækkefølge, de havde før.</p>
+          <p>Står der en kanal i din liste, som tv'et ikke har, bliver den bare sprunget over. Du får at vide hvilke.</p>
+          <p>"Husk listen" gemmer listen i denne browser, så den står der næste gang.</p>
+        </div>
+      </details>
+    </div>
+    <div class="panel">
+      <h3>Sådan bliver det på tv'et</h3>
+      <p class="s">Nummeret til venstre er det nye kanalnummer. Du kan også flytte kanaler selv: træk i <b>⋮⋮</b>, eller brug pilene <b>▲ ▼</b>. Med <b>⤒</b> flytter du en kanal helt op.</p>
+      <input type="text" id="search" placeholder="🔍 Søg efter en kanal …">
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="sortAZ">A–Å</button>
+        <button class="btn ghost" id="sortOld">Tv'ets egen rækkefølge</button>
+      </div>
+      <div id="tplResult"></div>
+      <ul class="chlist" id="chlist"></ul>
+    </div>
+  </div>
+  <div class="row"><button class="btn" id="to5">Det ser rigtigt ud – næste trin ↓</button></div>
+</section>
+
+<!-- TRIN 5 -->
+<section class="glass step locked" id="s5">
+  <div class="sh"><div class="num"><span>5</span></div><div><h2>Gem den nye fil på USB-nøglen</h2><p>Den nye fil skal hedde <b>præcis det samme</b> som den gamle og ligge samme sted på USB-nøglen.</p></div></div>
+  <div class="note info"><span class="ic">ℹ️</span><div id="saveHow"></div></div>
+  <div class="row"><button class="btn green big" id="saveBtn">💾 Gem den nye kanalliste</button></div>
+  <div id="saveMsg"></div>
+</section>
+
+<!-- TRIN 6 -->
+<section class="glass step locked" id="s6">
+  <div class="sh"><div class="num"><span>6</span></div><div><h2>Læg den nye liste ind på tv'et</h2><p>Tag USB-nøglen ud af computeren og sæt den i tv'et igen.</p></div></div>
+  <div class="note warn"><span class="ic">⏏️</span><p>Tag nøglen sikkert ud af computeren først: Højreklik på USB-nøglen i Stifinder → <b>Skub ud</b>. Ellers er filen måske ikke færdig med at blive skrevet.</p></div>
+  <div id="importHow"></div>
+  <h3 style="margin-top:22px">Til sidst: tjek tv'et</h3>
+  <ol class="how">
+    <li>Tryk på <span class="key">1</span> på fjernbetjeningen. Den første kanal fra listen skal komme frem.</li>
+    <li>Tryk <span class="key">P+</span> / <span class="key">CH ▲</span> et par gange og se, at kanalerne kommer i den rigtige rækkefølge.</li>
+    <li>Ser det forkert ud, så læg <b>sikkerhedskopien</b> ind på samme måde. Omdøb den først, så navnet er uden "ORIGINAL-". Så har tv'et den gamle liste igen.</li>
+  </ol>
+  <div class="note good"><span class="ic">🎉</span><p><b>Flere tv af samme model?</b> Så kan du bruge den samme nye fil på dem alle. Gentag bare trin 6 på hvert tv. Det virker, når tv'ene er samme model og får signal fra den samme antenne eller parabol.</p></div>
+  <div class="row"><button class="btn ghost" id="restart">↺ Start forfra med et andet tv</button></div>
+</section>
+
+<footer>Norröna Hotel TV · Lavet af Lasse Kronborg · Filformaterne følger det gratis open source-program <a href="https://github.com/PredatH0r/ChanSort" target="_blank" rel="noopener">ChanSort</a>.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script>
+/* Norröna Hotel TV – kerne-logik
+ * Læser og omnummererer kanallister fra:
+ *  - Samsung .zip (2015+, SQLite-databaser i zip)
+ *  - LG GlobalClone .TLL (webOS, XML) og webOS 5+ (JSON inde i XML)
+ * Princip: KUN kanalnumre ændres. Alt andet i filen bevares byte for byte.
+ * Formaterne er dokumenteret i open source-projektet ChanSort (github.com/PredatH0r/ChanSort).
+ */
+(function (root) {
+  'use strict';
+
+  // ---------- byte/tekst-hjælpere ----------
+  function bin2str(u8) {
+    let s = '';
+    const CH = 0x8000;
+    for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return s;
+  }
+  function str2bin(s) {
+    const u8 = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i) & 0xff;
+    return u8;
+  }
+  function utf8OrLatin1(bytes) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (e) { return bin2str(bytes); }
+  }
+  function cleanName(s) {
+    return (s || '').replace(/[\u0000-\u001f\u0080-\u009f]/g, '').replace(/\uFFFD/g, '').trim();
+  }
+  // DVB-navn (første byte kan angive tegnsæt)
+  function decodeDvbName(bytes) {
+    if (!bytes || !bytes.length) return '';
+    let b = bytes, enc = 'latin1';
+    if (b[0] < 0x20) {
+      if (b[0] === 0x15) enc = 'utf8';
+      if (b[0] === 0x10) b = b.subarray(3); else b = b.subarray(1);
+    }
+    let end = b.indexOf(0); if (end >= 0) b = b.subarray(0, end);
+    return cleanName(enc === 'utf8' ? utf8OrLatin1(b) : bin2str(b));
+  }
+  function hexToBytes(h) {
+    h = (h || '').replace(/[^0-9a-fA-F]/g, '');
+    const out = new Uint8Array(h.length >> 1);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  }
+  function xmlUnescape(s) {
+    return s.replace(/&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#\d+);/g, (m, e) => {
+      if (e === 'amp') return '&'; if (e === 'lt') return '<'; if (e === 'gt') return '>';
+      if (e === 'quot') return '"'; if (e === 'apos') return "'";
+      if (e[1] === 'x') return String.fromCharCode(parseInt(e.slice(2), 16));
+      return String.fromCharCode(parseInt(e.slice(1), 10));
+    });
+  }
+  const RADIO_TYPES = [0x02, 0x0A];
+
+  const SOURCE_NAMES = { cable: 'Kabel', antenna: 'Antenne', sat: 'Satellit', ip: 'Internet (IP)', analog: 'Analog' };
+
+  // ---------- LG GlobalClone XML (webOS 1–4) ----------
+  function loadLgXml(fileName, u8) {
+    const s = bin2str(u8);
+    const model = (s.match(/<ModelName[^>]*>([^<]*)</) || [])[1] || '';
+    const chStart = s.indexOf('<CHANNEL>');
+    const chEnd = s.indexOf('</CHANNEL>', chStart);
+    if (chStart < 0 || chEnd < 0) throw new Error('Filen indeholder ingen kanalliste (<CHANNEL> mangler).');
+    const items = [];
+    const secRe = /<(ATV|DTV)>([\s\S]*?)<\/\1>/g;
+    secRe.lastIndex = chStart;
+    let sec;
+    while ((sec = secRe.exec(s)) && sec.index < chEnd) {
+      const analog = sec[1] === 'ATV';
+      const base = sec.index + sec[1].length + 2;
+      const itemRe = /<ITEM>([\s\S]*?)<\/ITEM>/g;
+      let m;
+      while ((m = itemRe.exec(sec[2]))) {
+        const f = {};
+        const fr = /<(\w+)[^>]*>([^<]*)<\/\1>/g; let x;
+        while ((x = fr.exec(m[1]))) if (!(x[1] in f)) f[x[1]] = x[2];
+        items.push({ analog, start: base + m.index, end: base + m.index + m[0].length, f });
+      }
+    }
+    const lists = {};
+    for (const it of items) {
+      const f = it.f;
+      const pr = parseInt(f.prNum, 10);
+      if (isNaN(pr) || pr === -1 || f.isDeleted === '1') continue;
+      const st = parseInt(f.serviceType, 10);
+      const radio = !it.analog && (((pr & 0x4000) !== 0) || RADIO_TYPES.includes(st));
+      const srcIdx = parseInt(f.sourceIndex, 10);
+      const src = it.analog ? 'analog' : srcIdx === 2 ? 'cable' : srcIdx === 7 ? 'sat' : 'antenna';
+      let name = '';
+      if (f.hexVchName && f.hexVchName.trim()) name = decodeDvbName(hexToBytes(f.hexVchName));
+      if (!name && f.vchName) name = cleanName(utf8OrLatin1(str2bin(xmlUnescape(f.vchName))));
+      const key = src + (radio ? '-radio' : '-tv');
+      if (!lists[key]) lists[key] = { id: key, source: src, radio, title: SOURCE_NAMES[src] + (radio ? ' – Radio' : ' – TV'), channels: [] };
+      lists[key].channels.push({ name: name || '(uden navn)', oldNr: pr & 0x3FFF, radio, _it: it });
+    }
+    const out = Object.values(lists);
+    out.forEach(l => l.channels.sort((a, b) => a.oldNr - b.oldNr));
+    return {
+      brand: 'LG', format: 'LG webOS GlobalClone (XML)', model, fileName, lists: out,
+      async save() {
+        const edits = [];
+        for (const l of out) for (const c of l.channels) {
+          if (c.newNr == null || c.newNr === c.oldNr) continue;
+          let t = s.substring(c._it.start, c._it.end);
+          const nr = c.newNr | (c.radio ? 0x4000 : 0);
+          t = t.replace(/(<prNum[^>]*>)[^<]*(<\/prNum>)/, '$1' + nr + '$2');
+          t = t.replace(/(<isUserSelCHNo[^>]*>)[^<]*(<\/isUserSelCHNo>)/, '$11$2');
+          edits.push({ start: c._it.start, end: c._it.end, text: t });
+        }
+        edits.sort((a, b) => b.start - a.start);
+        let r = s;
+        for (const e of edits) r = r.substring(0, e.start) + e.text + r.substring(e.end);
+        return { bytes: str2bin(r), fileName, changed: edits.length };
+      }
+    };
+  }
+
+  // ---------- LG webOS 5+ (JSON i <legacybroadcast>) ----------
+  // Finder top-level nøgler i et JSON-objekt (tekst) og returnerer værdiernes placering.
+  function topLevelValueSpans(t) {
+    const spans = {};
+    let depth = 0, i = 0, inStr = false, strStart = -1, lastKey = null, expectValue = false;
+    for (; i < t.length; i++) {
+      const c = t[i];
+      if (inStr) {
+        if (c === '\\') { i++; continue; }
+        if (c === '"') {
+          inStr = false;
+          if (depth === 1 && !expectValue) lastKey = t.substring(strStart + 1, i);
+          else if (depth === 1 && expectValue) { spans[lastKey] = [strStart, i + 1]; expectValue = false; }
+        }
+        continue;
+      }
+      if (c === '"') { inStr = true; strStart = i; continue; }
+      if (c === '{' || c === '[') {
+        if (depth === 1 && expectValue) { spans[lastKey] = [i, -1]; spans[lastKey]._d = depth; }
+        depth++; continue;
+      }
+      if (c === '}' || c === ']') {
+        depth--;
+        if (depth === 1 && expectValue && spans[lastKey] && spans[lastKey][1] === -1) { spans[lastKey][1] = i + 1; expectValue = false; }
+        continue;
+      }
+      if (depth !== 1) continue;
+      if (c === ':') { expectValue = true; continue; }
+      if (c === ',') { expectValue = false; continue; }
+      if (expectValue && !/\s/.test(c)) {
+        let j = i; while (j < t.length && !/[,}\s]/.test(t[j])) j++;
+        spans[lastKey] = [i, j]; expectValue = false; i = j - 1;
+      }
+    }
+    return spans;
+  }
+
+  function loadLgJson(fileName, u8) {
+    const s = bin2str(u8);
+    const model = (s.match(/<ModelName[^>]*>([^<]*)</) || [])[1] || '';
+    const lb = s.indexOf('<legacybroadcast>');
+    const lbEnd = s.indexOf('</legacybroadcast>', lb);
+    const cl = s.indexOf('"channelList":[', lb);
+    if (lb < 0 || lbEnd < 0 || cl < 0 || cl > lbEnd) throw new Error('Filen indeholder ingen kanalliste (channelList mangler).');
+    // gå objekterne i channelList igennem
+    const objs = [];
+    let i = cl + '"channelList":['.length, depth = 0, inStr = false, start = -1;
+    for (; i < lbEnd; i++) {
+      const c = s[i];
+      if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
+      if (c === '"') { inStr = true; continue; }
+      if (c === '{' || c === '[') { if (depth === 0) start = i; depth++; continue; }
+      if (c === '}' || c === ']') {
+        if (depth === 0) break; // slut på channelList
+        depth--; if (depth === 0) objs.push([start, i + 1]);
+      }
+    }
+    const lists = {};
+    for (const [a, b] of objs) {
+      const raw = s.substring(a, b);
+      let o; try { o = JSON.parse(xmlUnescape(raw)); } catch (e) { continue; }
+      const sIdx = String(o.sourceIndex || '');
+      let src = null;
+      if (sIdx === 'SATELLITE DIGITAL') src = 'sat';
+      else if (sIdx === 'CABLE DIGITAL') src = 'cable';
+      else if (sIdx.includes('ANTENNA DIGITAL')) src = 'antenna';
+      else if (sIdx.includes('ANALOG')) src = 'analog';
+      if (!src || o.deleted === true) continue;
+      const major = parseInt(o.majorNumber, 10);
+      if (isNaN(major)) continue;
+      const radio = (major & 0x4000) !== 0;
+      let name = o.channelName ? cleanName(utf8OrLatin1(str2bin(o.channelName))) : '';
+      if (!name && o.chNameBase64) { try { name = decodeDvbName(str2bin(atob(o.chNameBase64))); } catch (e) {} }
+      const key = src + (radio ? '-radio' : '-tv');
+      if (!lists[key]) lists[key] = { id: key, source: src, radio, title: SOURCE_NAMES[src] + (radio ? ' – Radio' : ' – TV'), channels: [] };
+      lists[key].channels.push({ name: name || '(uden navn)', oldNr: major & 0x3FFF, radio, _span: [a, b] });
+    }
+    const out = Object.values(lists);
+    out.forEach(l => l.channels.sort((x, y) => x.oldNr - y.oldNr));
+    return {
+      brand: 'LG', format: 'LG webOS 5+ (JSON)', model, fileName, lists: out, warnWebOs5: true,
+      async save() {
+        const edits = [];
+        for (const l of out) for (const c of l.channels) {
+          if (c.newNr == null || c.newNr === c.oldNr) continue;
+          const [a, b] = c._span;
+          let t = s.substring(a, b);
+          const sp = topLevelValueSpans(t);
+          const rep = [];
+          if (sp.majorNumber) rep.push([sp.majorNumber, String(c.newNr | (c.radio ? 0x4000 : 0))]);
+          if (sp.userEditChNumber) rep.push([sp.userEditChNumber, 'true']);
+          if (sp.userSelCHNo) rep.push([sp.userSelCHNo, 'true']);
+          rep.sort((x, y) => y[0][0] - x[0][0]);
+          for (const [[p, q], v] of rep) t = t.substring(0, p) + v + t.substring(q);
+          edits.push({ start: a, end: b, text: t });
+        }
+        edits.sort((x, y) => y.start - x.start);
+        let r = s;
+        for (const e of edits) r = r.substring(0, e.start) + e.text + r.substring(e.end);
+        return { bytes: str2bin(r), fileName, changed: edits.length };
+      }
+    };
+  }
+
+  // ---------- Samsung .zip (2015+) ----------
+  function decodeSamsungName(bytes) {
+    if (!bytes || !bytes.length) return '';
+    let even0 = 0, odd0 = 0, hi = 0;
+    for (let i = 0; i + 1 < bytes.length; i += 2) {
+      if (bytes[i] === 0) even0++; if (bytes[i + 1] === 0) odd0++;
+      if (bytes[i] >= 128) hi++; if (bytes[i + 1] >= 128) hi++;
+    }
+    if (hi + 1 >= bytes.length) { // UTF16 pakket i UTF8 ("1242"-format)
+      const o = [];
+      for (let i = 0; i < bytes.length; i++) {
+        const b0 = bytes[i];
+        if (b0 > 0xF7) continue;
+        if (b0 >= 0xE0) {
+          const b1 = bytes[i + 1] || 0; let b2 = bytes[i + 2] || 0;
+          if ((b2 & 0xC0) !== 0x80) { b2 = 0; i--; }
+          const c1 = ((b0 & 0x0F) << 4) | ((b1 & 0x3C) >> 2), c2 = ((b1 & 0x03) << 6) | (b2 & 0x3F);
+          if (!(c1 === 0xFF && c2 === 0xFD)) { o.push(c1, c2); } i += 2;
+        } else if (b0 >= 0xC0) { const b1 = bytes[i + 1] || 0; o.push(((b0 & 0x0F) << 4) | ((b1 & 0x3C) >> 2), 0); i++; }
+        else if (b0 < 0x80) o.push(b0, 0);
+      }
+      return cleanName(new TextDecoder('utf-16le').decode(new Uint8Array(o)));
+    }
+    const enc = even0 >= odd0 ? 'utf-16be' : 'utf-16le';
+    return cleanName(new TextDecoder(enc).decode(bytes.length % 2 ? bytes.subarray(0, bytes.length - 1) : bytes));
+  }
+
+  async function loadSamsungZip(fileName, u8, deps) {
+    const zip = await deps.JSZip.loadAsync(u8);
+    const entries = [];
+    zip.forEach((path, e) => { if (!e.dir) entries.push(e); });
+    const dbs = [];
+    let model = '';
+    const m = fileName.match(/Channel_list_([^_]+?)(?:_\d+)?\.zip$/i) || fileName.match(/channel_list_(.+)\.zip$/i);
+    if (m) model = m[1];
+    for (const e of entries) {
+      const base = e.name.split('/').pop();
+      if (base.includes('.') || base.startsWith('vconf_') || base.endsWith('-shm') || base.endsWith('-wal')) continue;
+      const bytes = await e.async('uint8array');
+      if (bin2str(bytes.subarray(0, 15)) !== 'SQLite format 3') continue;
+      let db;
+      try { db = new deps.SQL.Database(bytes); } catch (err) { continue; }
+      const tables = (db.exec("select name from sqlite_master where type='table'")[0] || { values: [] }).values.map(v => String(v[0]).toUpperCase());
+      let table = null, src = null;
+      if (tables.includes('CHNL') && tables.includes('SRV')) {
+        if (tables.includes('SRV_DVB')) table = 'SRV_DVB';
+        else if (tables.includes('SRV_ANL')) { table = 'SRV_ANL'; src = 'analog'; }
+        else if (tables.includes('SRV_IP')) { table = 'SRV_IP'; src = 'ip'; }
+      }
+      if (!table) { db.close(); continue; }
+      try { db.run('REINDEX'); } catch (err) {}
+      const q = (withElim) => db.exec(
+        'select cast(SRV.srvId as text), major, srvType, cast(srvName as blob), chType' + (withElim ? ', elim' : ', 0') +
+        ' from ' + table + ' inner join SRV on SRV.srvId=' + table + '.srvId inner join CHNL on CHNL.chId=SRV.chId');
+      let res; try { res = q(true); } catch (err) { res = q(false); }
+      const rows = (res[0] || { values: [] }).values;
+      const seen = new Set();
+      const chans = [];
+      let chType = null;
+      for (const r of rows) {
+        const [id, major, srvType, nameBlob, ct, elim] = r;
+        if (elim) continue;
+        if (seen.has(id)) continue; seen.add(id);
+        if (major === -1 || major == null) continue;
+        chType = ct;
+        chans.push({ name: decodeSamsungName(nameBlob) || '(uden navn)', oldNr: Number(major), radio: RADIO_TYPES.includes(Number(srvType)), _id: id });
+      }
+      if (!src) src = chType === 4 || chType === 3 ? 'cable' : chType === 7 ? 'sat' : 'antenna';
+      chans.sort((a, b) => a.oldNr - b.oldNr);
+      dbs.push({ entry: e, db, list: { id: 'sam-' + base, source: src, radio: false, title: SOURCE_NAMES[src] + ' (' + base + ')', channels: chans } });
+    }
+    if (!dbs.length) throw new Error('Zip-filen indeholder ingen Samsung-kanalliste.');
+    const lists = dbs.map(d => d.list).filter(l => l.channels.length);
+    return {
+      brand: 'Samsung', format: 'Samsung .zip (2015+)', model, fileName, lists,
+      async save() {
+        let changed = 0;
+        const newBytes = new Map();
+        for (const d of dbs) {
+          let any = false;
+          const stmt = d.db.prepare('update SRV set major=? where srvId=cast(? as integer)');
+          for (const c of d.list.channels) {
+            if (c.newNr == null || c.newNr === c.oldNr) continue;
+            stmt.run([c.newNr, String(c._id)]);
+            if (d.db.getRowsModified() !== 1) throw new Error('Kunne ikke opdatere kanal ' + c.name + ' – filen er ikke ændret.');
+            any = true; changed++;
+          }
+          stmt.free();
+          if (any) { try { d.db.run('REINDEX'); } catch (e) {} newBytes.set(d.entry.name, d.db.export()); }
+        }
+        const out = new deps.JSZip();
+        for (const e of entries) {
+          const data = newBytes.has(e.name) ? newBytes.get(e.name) : await e.async('uint8array');
+          out.file(e.name, data, { date: e.date, binary: true });
+        }
+        const bytes = await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        return { bytes, fileName, changed };
+      }
+    };
+  }
+
+  // ---------- genkend og indlæs ----------
+  async function load(fileName, u8, deps) {
+    const head = bin2str(u8.subarray(0, 4));
+    if (head === 'PK\u0003\u0004') return loadSamsungZip(fileName, u8, deps);
+    const txt = bin2str(u8.subarray(0, Math.min(u8.length, 4096)));
+    if (txt.includes('<TLLDATA>') || /^\s*(\uFEFF|\xEF\xBB\xBF)?\s*</.test(txt)) {
+      const all = bin2str(u8);
+      if (all.includes('<legacybroadcast>')) return loadLgJson(fileName, u8);
+      if (all.includes('<TLLDATA>')) return loadLgXml(fileName, u8);
+    }
+    if (/\.scm$/i.test(fileName)) throw new Error('Det er en ældre Samsung-fil (.scm, før 2015). Den understøttes ikke her.');
+    if (/\.tll$/i.test(fileName)) throw new Error('Det er en ældre LG-fil (binær .TLL, før webOS). Den understøttes ikke her.');
+    throw new Error('Filtypen blev ikke genkendt. Vælg den fil, tv\'et lagde på USB-nøglen.');
+  }
+
+  // ---------- sortering ----------
+  function norm(s) { return (s || '').toLowerCase().replace(/[^a-z0-9æøåäöüéþðí]/g, ''); }
+  function normNoHd(s) { return norm((s || '').replace(/[\s\-_.]*(uhd|4k|fhd|hd\+?|sd)\s*$/i, '')); }
+  // Lægger kanaler fra skabelonen øverst (i skabelonens rækkefølge), resten bagefter i nuværende rækkefølge.
+  function applyTemplate(channels, templateLines) {
+    const lines = templateLines.map(x => x.trim()).filter(Boolean);
+    const used = new Set();
+    const first = [];
+    const matched = [];
+    for (const line of lines) {
+      const n = norm(line), nh = normNoHd(line);
+      let hit = channels.filter(c => !used.has(c) && norm(c.name) === n);
+      if (!hit.length) hit = channels.filter(c => !used.has(c) && normNoHd(c.name) === nh && nh);
+      if (hit.length) { const c = hit[0]; used.add(c); first.push(c); matched.push(line); }
+    }
+    const rest = channels.filter(c => !used.has(c));
+    return { order: first.concat(rest), matched, missing: lines.filter(l => !matched.includes(l)) };
+  }
+  function renumber(channels, startAt) {
+    channels.forEach((c, i) => { c.newNr = (startAt || 1) + i; });
+  }
+
+  root.TVCore = { load, applyTemplate, renumber, _topLevelValueSpans: topLevelValueSpans };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const SQL_WASM = 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/';
+
+// ===== Standard-rækkefølge (kan ændres her i koden eller på siden) =====
+const DEFAULT_ORDER = [
+  'KVF','DR1','DR2','TV 2','TV 2 Charlie','TV 2 News','TV3','Kanal 5','6\'eren',
+  'NRK1','NRK2','TV 2 Norge','SVT1','SVT2','TV4','RÚV',
+  'BBC One','BBC Two','ITV','CNN International','BBC World News','Sky News',
+  'Das Erste','ZDF','Eurosport 1','Discovery Channel','National Geographic','Cartoon Network','Disney Channel'
+];
+
+// ===== Tv-modeller =====
+const MODELS = {
+  samsung: {
+    help: `<p>Modellen står på et klistermærke <b>bag på tv'et</b>, fx <b>UE55<u>NU</u>7105</b> eller <b>QE65<u>Q</u>80<u>T</u></b>. Bogstavet efter tommerne (eller det sidste bogstav på QLED) fortæller årgangen:</p>
+      <table class="yr"><tr><th>Bogstav</th><th>År</th></tr>
+      <tr><td>J / JU / JS</td><td>2015</td></tr><tr><td>K / KU / KS</td><td>2016</td></tr><tr><td>M / MU / Q..F</td><td>2017</td></tr>
+      <tr><td>N / NU / Q..FN</td><td>2018</td></tr><tr><td>R / RU / Q..R</td><td>2019</td></tr><tr><td>T / TU / Q..T</td><td>2020</td></tr>
+      <tr><td>A / AU / Q..A</td><td>2021</td></tr><tr><td>B / BU / Q..B</td><td>2022</td></tr><tr><td>C / CU / Q..C</td><td>2023</td></tr>
+      <tr><td>D / DU / Q..D</td><td>2024</td></tr><tr><td>F / U..F</td><td>2025</td></tr></table>
+      <p>Er du i tvivl, så vælg bare den nærmeste. Siden finder selv ud af filtypen, når du åbner filen.</p>`,
+    groups: [
+      ['Almindelige Samsung-tv', [
+        ['s-2015','J-serien (2015)'],['s-2016','K-serien (2016)'],['s-2017','M-serien / QLED Q..F (2017)'],['s-2018','N / NU-serien (2018)'],
+        ['s-2019','R / RU-serien (2019)'],['s-2020','T / TU-serien (2020)'],['s-2021','A / AU-serien (2021)'],['s-2022','B / BU-serien (2022)'],
+        ['s-2023','C / CU-serien (2023)'],['s-2024','D / DU-serien (2024)'],['s-2025','F-serien (2025)'],['s-unknown','Ved ikke – nyere end 2015']]],
+      ['Samsung hotel-tv', [['s-hotel','Samsung Hospitality / hotel-tv (HG.. / HE.. modeller)']]],
+      ['Ældre (understøttes ikke)', [['s-old','Ældre end 2015 (C/D/E/F/H-serien)']]]
+    ]
+  },
+  lg: {
+    help: `<p>Modellen står på et klistermærke <b>bag på tv'et</b>, fx <b>55<u>UK</u>6470PLC</b> eller <b>OLED55<u>C1</u>6LA</b>. Bogstaverne efter tommerne fortæller årgangen:</p>
+      <table class="yr"><tr><th>Bogstaver</th><th>År</th></tr>
+      <tr><td>UF / LF / EG</td><td>2015</td></tr><tr><td>UH / LH / B6 C6 E6</td><td>2016</td></tr><tr><td>UJ / LJ / B7 C7</td><td>2017</td></tr>
+      <tr><td>UK / LK / B8 C8</td><td>2018</td></tr><tr><td>UM / LM / SM / B9 C9</td><td>2019</td></tr><tr><td>UN / NANO / BX CX GX</td><td>2020</td></tr>
+      <tr><td>UP / A1 B1 C1 G1</td><td>2021</td></tr><tr><td>UQ / B2 C2</td><td>2022</td></tr><tr><td>UR / B3 C3</td><td>2023</td></tr>
+      <tr><td>UT / B4 C4</td><td>2024</td></tr><tr><td>UA / B5 C5</td><td>2025</td></tr></table>
+      <p>Hotel-tv fra LG har ofte et <b>H</b> i modelnavnet, fx 43<b>U</b>T<b>6</b>61<b>H</b> eller 55<b>US</b>... Er du i tvivl, så vælg bare den nærmeste.</p>`,
+    groups: [
+      ['Almindelige LG-tv (webOS)', [
+        ['l-2015','UF / LF-serien (2015, webOS 2)'],['l-2016','UH / LH / OLED B6 C6 (2016, webOS 3)'],['l-2017','UJ / LJ / OLED B7 C7 (2017, webOS 3.5)'],
+        ['l-2018','UK / LK / OLED B8 C8 (2018, webOS 4)'],['l-2019','UM / LM / SM / OLED B9 C9 (2019, webOS 4.5)'],
+        ['l-2020','UN / NANO / OLED BX CX (2020, webOS 5)'],['l-2021','UP / NANO / OLED C1 (2021, webOS 6)'],['l-2022','UQ / OLED C2 (2022)'],
+        ['l-2023','UR / OLED C3 (2023)'],['l-2024','UT / OLED C4 (2024)'],['l-2025','UA / OLED C5 (2025)'],['l-unknown','Ved ikke – nyere end 2015']]],
+      ['LG hotel-tv', [['l-hotel','LG hotel-tv (Pro:Centric / modeller med H til sidst)']]],
+      ['Ældre (understøttes ikke)', [['l-old','Ældre end 2015 (uden webOS)']]]
+    ]
+  }
+};
+
+// ===== Vejledninger pr. tv =====
+const HOW = {
+  samsungExport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i et af tv'ets USB-stik. Det sidder typisk bag på tv'et eller på siden.</li>
+      <li>Tryk på <span class="key">⌂ Home</span> på fjernbetjeningen. Gå til venstre og vælg <span class="menu">⚙ Indstillinger</span>. På nogle tv skal du derefter vælge <span class="menu">Alle indstillinger</span>.</li>
+      <li>Vælg <span class="menu">Udsendelse</span> (på engelsk: <i>Broadcasting</i>).</li>
+      <li>Vælg <span class="menu">Ekspertindstillinger</span> (<i>Expert Settings</i>). På ældre modeller hedder det <span class="menu">Kanalindstillinger</span> (<i>Channel Settings</i>).</li>
+      <li>Vælg <span class="menu">Overfør kanalliste</span> (<i>Transfer Channel List</i>).</li>
+      <li>Tv'et beder om en PIN-kode. Prøv <span class="key">0000</span>, som er fabrikskoden.</li>
+      <li>Vælg <span class="menu">Eksportér til USB</span> (<i>Export to USB</i>) og vent, til tv'et siger, at det er færdigt.</li>
+    </ol>
+    <details><summary>Jeg kan ikke finde "Overfør kanalliste"</summary><div>
+      <p>• Tjek at USB-nøglen sidder i. På nogle tv kommer menupunktet kun frem, når der er en USB-nøgle i.</p>
+      <p>• Nogle kabel-udbydere skjuler menuen. Prøv at se under <span class="menu">Udsendelse → Kanalindstillinger</span>.</p>
+      <p>• Er det et hotel-tv, så vælg <b>"Samsung hotel-tv"</b> i trin 1 i stedet.</p></div></details>
+    <details><summary>Hvordan ser filen ud, som tv'et laver?</summary><div><p>Den hedder noget i stil med <b>Channel_list_T-KTMDEUC_1132.zip</b>. Det er en zip-fil, men du skal <b>ikke</b> pakke den ud. Lad den være, som den er.</p></div></details>`,
+  samsungHotelExport: `
+    <div class="note warn"><span class="ic">⚠️</span><p>Hotel-tv fra Samsung har to slags kopi. Siden her kan kun bruge <b>"Overfør kanalliste"</b> (zip-filen). En "Clone TV to USB"-fil kan den ikke læse.</p></div>
+    <ol class="how">
+      <li>Sæt USB-nøglen i tv'ets USB-stik.</li>
+      <li>Prøv først den almindelige vej: <span class="key">⌂ Home</span> → <span class="menu">⚙ Indstillinger</span> → <span class="menu">Udsendelse</span> → <span class="menu">Ekspertindstillinger</span> → <span class="menu">Overfør kanalliste</span> → PIN <span class="key">0000</span> → <span class="menu">Eksportér til USB</span>.</li>
+      <li>Findes menuen ikke, så åbn hotel-menuen: Tryk hurtigt efter hinanden på <span class="key">🔇 Mute</span> <span class="key">1</span> <span class="key">1</span> <span class="key">9</span> <span class="key">Enter</span> på fjernbetjeningen.</li>
+      <li>Kig efter <span class="menu">Channel Editor</span> / <span class="menu">Transfer Channel List</span> og vælg <span class="menu">Export to USB</span>.</li>
+    </ol>
+    <details><summary>Tip: Hotel-tv kan klone sig selv</summary><div><p>I hotel-menuen findes også <b>"Clone TV to USB"</b> og <b>"Clone USB to TV"</b>. Det kopierer hele opsætningen fra ét tv til mange. Har du først fået ét tv rigtigt (med denne side), kan du klone det tv over på resten.</p></div></details>`,
+  lgExport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i et af tv'ets USB-stik.</li>
+      <li>Tryk på <span class="key">⚙ Indstillinger</span> (tandhjulet) på fjernbetjeningen. Vælg <span class="menu">Alle indstillinger</span>. På nogle tv skal du holde tandhjulet inde i 3 sekunder.</li>
+      <li>Vælg <span class="menu">Kanaler</span> (på engelsk: <i>Channels</i>). På nyere tv ligger det under <span class="menu">Generelt → Kanaler</span>.</li>
+      <li>Vælg <span class="menu">Kopiér kanaler</span> (<i>Copy Channels</i>).</li>
+      <li>Vælg <span class="menu">Eksportér til USB</span> (<i>Export to USB</i>) og vent, til tv'et siger, at det er færdigt.</li>
+    </ol>
+    <details><summary>Jeg kan ikke finde "Kopiér kanaler"</summary><div>
+      <p>• Tjek at USB-nøglen sidder i.</p>
+      <p>• Menuerne hedder lidt forskelligt fra model til model. Kig efter noget med <i>kopiér</i>, <i>copy</i>, <i>eksport</i> eller <i>USB</i> under Kanaler.</p>
+      <p>• Er det et hotel-tv, så vælg <b>"LG hotel-tv"</b> i trin 1 i stedet.</p></div></details>
+    <details><summary>Hvordan ser filen ud, som tv'et laver?</summary><div><p>Den hedder <b>GlobalClone00001.TLL</b> (tallet kan være anderledes). Ligger der også en fil, der starter med <b>xx</b>, så er det ikke den, du skal bruge.</p></div></details>`,
+  lgHotelExport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i tv'ets USB-stik.</li>
+      <li>Åbn installationsmenuen: Hold <span class="key">⚙ Indstillinger</span> inde, til der kommer et lille felt i hjørnet. Tast så koden <span class="key">1</span> <span class="key">1</span> <span class="key">0</span> <span class="key">5</span> og tryk <span class="key">OK</span>. Koden kan være ændret af den, der satte tv'ene op.</li>
+      <li>Vælg <span class="menu">TV Manager</span>.</li>
+      <li>Vælg <span class="menu">Send To USB</span> eller <span class="menu">Export Clone File</span>.</li>
+      <li>Vælg filtypen <b>"Global TLL"</b>, ikke "Model TLL", og tryk <span class="key">OK</span>. Vent, til tv'et siger, at det er færdigt.</li>
+    </ol>
+    <div class="note warn"><span class="ic">⚠️</span><p>Siden kan kun læse filer, der hedder <b>GlobalClone…TLL</b>. Laver tv'et en fil, der ender på <b>.TLX</b>, er det et andet format, som skal redigeres i LG's eget værktøj.</p></div>`,
+  samsungImport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i tv'et.</li>
+      <li><span class="key">⌂ Home</span> → <span class="menu">⚙ Indstillinger</span> → <span class="menu">Udsendelse</span> → <span class="menu">Ekspertindstillinger</span> → <span class="menu">Overfør kanalliste</span>.</li>
+      <li>PIN-kode: <span class="key">0000</span>.</li>
+      <li>Vælg <span class="menu">Importér fra USB</span> (<i>Import from USB</i>). Vent, til tv'et er færdigt. Nogle tv genstarter af sig selv. Det er helt normalt.</li>
+    </ol>`,
+  samsungHotelImport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i tv'et.</li>
+      <li>Gå samme vej som i trin 2: <span class="menu">Overfør kanalliste</span> (eller hotel-menuen <span class="key">🔇 Mute</span> <span class="key">1</span> <span class="key">1</span> <span class="key">9</span> <span class="key">Enter</span>).</li>
+      <li>Vælg <span class="menu">Importér fra USB</span> (<i>Import from USB</i>) og vent, til tv'et er færdigt.</li>
+    </ol>`,
+  lgImport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i tv'et.</li>
+      <li><span class="key">⚙ Indstillinger</span> → <span class="menu">Alle indstillinger</span> → <span class="menu">Kanaler</span> → <span class="menu">Kopiér kanaler</span>.</li>
+      <li>Vælg <span class="menu">Importér fra USB</span> (<i>Import from USB</i>) og vent, til tv'et er færdigt. Tv'et genstarter måske. Det er helt normalt.</li>
+    </ol>`,
+  lgHotelImport: `
+    <ol class="how">
+      <li>Sæt USB-nøglen i tv'et.</li>
+      <li>Installationsmenuen: hold <span class="key">⚙</span> inde → <span class="key">1105</span> → <span class="key">OK</span> → <span class="menu">TV Manager</span>.</li>
+      <li>Vælg <span class="menu">Receive From USB</span> / <span class="menu">Import Clone File</span>, vælg <b>GlobalClone…TLL</b>-filen og tryk <span class="key">OK</span>.</li>
+      <li>Vent, til tv'et er færdigt. Det genstarter som regel af sig selv.</li>
+    </ol>`
+};
+
+// ===== tilstand =====
+const st = { brand: null, model: null, file: null, bytes: null, data: null, listId: null, backupDone: false };
+let depsPromise = null;
+function deps() {
+  if (!depsPromise) depsPromise = (async () => {
+    if (!window.JSZip || !window.initSqlJs) throw new Error('Siden kunne ikke hente sine hjælpeprogrammer. Tjek, at computeren er på internettet, og genindlæs siden.');
+    const SQL = await initSqlJs({ locateFile: f => SQL_WASM + f });
+    return { JSZip: window.JSZip, SQL };
+  })();
+  return depsPromise;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function note(kind, icon, html) { return `<div class="note ${kind}"><span class="ic">${icon}</span><div>${html}</div></div>`; }
+
+function goStep(n) {
+  for (let i = 1; i <= 6; i++) {
+    const el = $('#s' + i);
+    el.classList.toggle('locked', i > n);
+    el.classList.toggle('active', i === n);
+    el.classList.toggle('done', i < n);
+  }
+  setTimeout(() => $('#s' + n).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+const isHotel = () => st.model && st.model.endsWith('hotel');
+
+// ----- trin 1 -----
+$$('#brandChoices .choice').forEach(b => b.addEventListener('click', () => {
+  $$('#brandChoices .choice').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel');
+  st.brand = b.dataset.brand; st.model = null;
+  const M = MODELS[st.brand];
+  $('#modelSel').innerHTML = '<option value="">– Vælg her –</option>' + M.groups.map(([g, items]) =>
+    `<optgroup label="${esc(g)}">${items.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</optgroup>`).join('');
+  $('#modelHelp').innerHTML = M.help;
+  $('#modelNote').innerHTML = '';
+  $('#to2').disabled = true;
+  $('#modelWrap').classList.remove('hidden');
+  if (st.data) resetFile();
+  goStep(1);
+}));
+$('#modelSel').addEventListener('change', e => {
+  st.model = e.target.value || null;
+  const v = st.model || '';
+  let n = '';
+  if (v.endsWith('old')) n = note('bad', '⛔', '<p><b>Det tv er for gammelt til denne side.</b> Brug i stedet det gratis program <a href="https://github.com/PredatH0r/ChanSort/releases" target="_blank" rel="noopener" style="color:var(--cyan)">ChanSort</a> på en Windows-pc. Det kan de ældre filtyper.</p>');
+  else if (/^l-(202[0-9]|unknown)$/.test(v)) n = note('warn', '⚠️', '<p><b>LG fra 2020 og nyere (webOS 5+):</b> Siden kan godt lave filen, men LG-tv fra de år er kendt for nogle gange at afvise eller ignorere en ændret kanalliste. Prøv på ét tv først, før du laver dem alle. Virker det ikke, kan du sortere direkte på tv\'et under <span class="menu">Kanaler → Kanalhåndtering</span>.</p>');
+  else if (v) n = note('good', '✅', '<p>Den model kan siden klare. Tryk på <b>Næste trin</b>.</p>');
+  $('#modelNote').innerHTML = n;
+  $('#to2').disabled = !v || v.endsWith('old');
+});
+$('#to2').addEventListener('click', () => {
+  $('#exportHow').innerHTML = st.brand === 'samsung' ? (isHotel() ? HOW.samsungHotelExport : HOW.samsungExport) : (isHotel() ? HOW.lgHotelExport : HOW.lgExport);
+  $('#whichFile').innerHTML = st.brand === 'samsung'
+    ? note('info', '📄', '<p>Vælg filen, der hedder noget med <b>Channel_list_….zip</b>. Den ligger direkte på USB-nøglen. Du skal <b>ikke</b> pakke den ud.</p>')
+    : note('info', '📄', '<p>Vælg filen, der hedder <b>GlobalClone00001.TLL</b> (tallet kan være et andet). Den ligger direkte på USB-nøglen.</p>');
+  goStep(2);
+});
+$('#to3').addEventListener('click', () => goStep(3));
+
+// ----- trin 3: fil -----
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+$('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
+
+function resetFile() {
+  st.file = st.bytes = st.data = null; st.backupDone = false;
+  $('#fileBox').classList.add('hidden'); $('#loadMsg').innerHTML = '';
+}
+async function openFile(f) {
+  resetFile();
+  $('#loadMsg').innerHTML = note('info', '<span class="spin"></span>', `<p>Læser <b>${esc(f.name)}</b> …</p>`);
+  try {
+    if (f.size > 60 * 1024 * 1024) throw new Error('Filen er for stor til at være en kanalliste. Har du valgt den rigtige fil?');
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const data = await TVCore.load(f.name, bytes, await deps());
+    const total = data.lists.reduce((a, l) => a + l.channels.length, 0);
+    if (!total) throw new Error('Filen indeholder ingen kanaler. Har tv\'et søgt kanaler, før du eksporterede?');
+    st.file = f; st.bytes = bytes; st.data = data;
+    data.lists.forEach(l => { l._orig = l.channels.slice(); });
+    st.listId = (data.lists.find(l => !l.radio && l.channels.length) || data.lists[0]).id;
+    let warn = '';
+    if (st.brand && data.brand.toLowerCase() !== st.brand) warn = note('warn', '🤔', `<p>Du valgte <b>${st.brand === 'lg' ? 'LG' : 'Samsung'}</b> i trin 1, men filen er fra et <b>${data.brand}</b>-tv. Det gør ikke noget – siden bruger filen. Men tjek, at det er det rigtige tv. Vejledningen i trin 6 følger filen.</p>`);
+    $('#loadMsg').innerHTML = note('good', '✅', `<p>Filen er læst. Den indeholder <b>${total}</b> kanaler.</p>`) + warn;
+    $('#fileInfo').innerHTML = `<dt>Fil</dt><dd>${esc(f.name)}</dd><dt>Tv-mærke</dt><dd>${esc(data.brand)}</dd>` +
+      (data.model ? `<dt>Model</dt><dd>${esc(data.model)}</dd>` : '') + `<dt>Filtype</dt><dd>${esc(data.format)}</dd>` +
+      `<dt>Lister</dt><dd>${data.lists.map(l => esc(l.title) + ' (' + l.channels.length + ')').join(', ')}</dd>`;
+    $('#fileBox').classList.remove('hidden');
+    $('#to4').disabled = true; $('#backupHint').classList.remove('hidden');
+  } catch (err) {
+    console.error(err);
+    $('#loadMsg').innerHTML = note('bad', '⛔', `<p><b>Det gik ikke.</b> ${esc(err.message || err)}</p><p style="margin-top:6px;color:var(--mute)">Tjek, at du har valgt den fil, tv'et lagde på USB-nøglen (se den blå boks ovenfor), og at den ikke er pakket ud eller omdøbt.</p>`);
+  }
+}
+
+async function saveBytes(bytes, name, mime) {
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({ suggestedName: name });
+      const w = await h.createWritable(); await w.write(bytes); await w.close();
+      return 'picker';
+    } catch (e) { if (e && e.name === 'AbortError') return 'abort'; }
+  }
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'download';
+}
+$('#backupBtn').addEventListener('click', async () => {
+  const r = await saveBytes(st.bytes, 'ORIGINAL-' + st.file.name);
+  if (r === 'abort') return;
+  st.backupDone = true;
+  $('#to4').disabled = false; $('#backupHint').classList.add('hidden');
+  toast('Sikkerhedskopien er gemt ✓');
+});
+$('#to4').addEventListener('click', () => { renderTabs(); renderList(); goStep(4); });
+
+// ----- trin 4: sortering -----
+function curList() { return st.data.lists.find(l => l.id === st.listId); }
+function renderTabs() {
+  $('#tabs').innerHTML = st.data.lists.map(l =>
+    `<button class="tab ${l.id === st.listId ? 'sel' : ''}" data-id="${esc(l.id)}">${l.radio ? '📻' : '📺'} ${esc(l.title)} <small>(${l.channels.length})</small></button>`).join('') +
+    (st.data.lists.length > 1 ? `<div style="flex-basis:100%;color:var(--mute);font-size:14px">Tv'et har flere lister (fx tv og radio). Den faste rækkefølge bruges på den liste, der er valgt. De fleste skal kun bruge 📺-listen.</div>` : '');
+  $$('#tabs .tab').forEach(b => b.addEventListener('click', () => { st.listId = b.dataset.id; $('#tplResult').innerHTML = ''; renderTabs(); renderList(); }));
+}
+let dragIdx = null;
+function renderList() {
+  const l = curList(); const q = $('#search').value.trim().toLowerCase();
+  const ul = $('#chlist');
+  ul.innerHTML = l.channels.map((c, i) => {
+    if (q && !c.name.toLowerCase().includes(q)) return '';
+    return `<li class="ch ${c._hl ? 'hl' : ''}" draggable="true" data-i="${i}">
+      <span class="grip" title="Træk for at flytte">⋮⋮</span>
+      <span class="nr">${i + 1}</span>
+      <span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+      ${c.radio && !l.radio ? '<span class="tag">radio</span>' : ''}
+      <span class="old">før ${c.oldNr}</span>
+      <button data-a="top" title="Flyt helt op">⤒</button><button data-a="up" title="Flyt én op">▲</button><button data-a="down" title="Flyt én ned">▼</button>
+    </li>`;
+  }).join('');
+}
+$('#chlist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.closest('.ch').dataset.i; const arr = curList().channels;
+  let j = i;
+  if (b.dataset.a === 'up') j = Math.max(0, i - 1);
+  if (b.dataset.a === 'down') j = Math.min(arr.length - 1, i + 1);
+  if (b.dataset.a === 'top') j = 0;
+  const [c] = arr.splice(i, 1); arr.splice(j, 0, c);
+  renderList();
+});
+$('#chlist').addEventListener('dragstart', e => { const li = e.target.closest('.ch'); if (!li) return; dragIdx = +li.dataset.i; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+$('#chlist').addEventListener('dragend', e => { $$('.ch').forEach(x => x.classList.remove('dragging', 'over')); });
+$('#chlist').addEventListener('dragover', e => { e.preventDefault(); const li = e.target.closest('.ch'); $$('.ch.over').forEach(x => x.classList.remove('over')); if (li) li.classList.add('over'); });
+$('#chlist').addEventListener('drop', e => {
+  e.preventDefault(); const li = e.target.closest('.ch'); if (!li || dragIdx == null) return;
+  const to = +li.dataset.i; const arr = curList().channels;
+  const [c] = arr.splice(dragIdx, 1); arr.splice(to, 0, c); dragIdx = null; renderList();
+});
+$('#search').addEventListener('input', renderList);
+
+function loadTpl() {
+  let saved = null; try { saved = localStorage.getItem('norrona-tv-order'); } catch (e) {}
+  $('#tpl').value = saved || DEFAULT_ORDER.join('\n');
+}
+loadTpl();
+$('#saveTpl').addEventListener('click', () => {
+  try { localStorage.setItem('norrona-tv-order', $('#tpl').value); toast('Listen er husket på denne computer ✓'); }
+  catch (e) { toast('Kunne ikke gemme i browseren'); }
+});
+$('#applyTpl').addEventListener('click', () => {
+  const l = curList();
+  const lines = $('#tpl').value.split(/\r?\n/);
+  const r = TVCore.applyTemplate(l._orig.slice(), lines);
+  l.channels.forEach(c => c._hl = false);
+  l.channels = r.order;
+  const hit = new Set(r.order.slice(0, r.matched.length)); hit.forEach(c => c._hl = true);
+  const n = lines.filter(x => x.trim()).length;
+  $('#tplResult').innerHTML = (r.matched.length ? note('good', '✅', `<p>Fandt <b>${r.matched.length} af ${n}</b> kanaler fra listen. De står nu øverst (grønne).</p>`) :
+      note('warn', '🤔', '<p>Ingen af kanalerne fra listen blev fundet på dette tv. Tjek stavningen, og sammenlign med navnene i listen herunder.</p>')) +
+    (r.missing.length && r.matched.length ? `<details><summary>${r.missing.length} kanaler fra listen findes ikke på dette tv</summary><div><p>${r.missing.map(esc).join(', ')}</p><p>Det er helt i orden. De bliver bare sprunget over. Hedder en kanal noget lidt andet på tv'et, så ret navnet i den venstre liste og tryk igen.</p></div></details>` : '');
+  $('#search').value = ''; renderList();
+});
+$('#sortAZ').addEventListener('click', () => { const l = curList(); l.channels.sort((a, b) => a.name.localeCompare(b.name, 'da')); $('#tplResult').innerHTML = ''; renderList(); });
+$('#sortOld').addEventListener('click', () => { const l = curList(); l.channels = l._orig.slice(); l.channels.forEach(c => c._hl = false); $('#tplResult').innerHTML = ''; renderList(); });
+$('#to5').addEventListener('click', () => {
+  const sup = window.showSaveFilePicker;
+  $('#saveHow').innerHTML = (sup
+    ? `<p><b>Sådan gør du:</b> Tryk på den grønne knap. Der kommer et "Gem som"-vindue frem.</p>
+       <ol style="margin:8px 0 0;padding-left:20px"><li>Klik på <b>USB-nøglen</b> i venstre side (den hedder ofte "USB-drev" eller "Flytbar disk").</li>
+       <li>Lad filnavnet være, som det er: <b>${esc(st.file.name)}</b></li>
+       <li>Tryk <b>Gem</b>. Spørger computeren, om du vil erstatte den gamle fil, så svar <b>Ja</b>.</li></ol>`
+    : `<p><b>Sådan gør du:</b> Tryk på den grønne knap. Filen lander i mappen <b>Overførsler</b> (Downloads).</p>
+       <ol style="margin:8px 0 0;padding-left:20px"><li>Åbn <b>Overførsler</b> og find <b>${esc(st.file.name)}</b>.</li>
+       <li>Kopiér den over på <b>USB-nøglen</b>, så den erstatter den gamle fil med samme navn.</li>
+       <li>Står der fx "(1)" i filnavnet, så slet "(1)", så navnet er præcis <b>${esc(st.file.name)}</b>.</li></ol>`) +
+    (st.data.brand === 'LG' ? `<p style="margin-top:8px">LG: Ligger der også en fil på nøglen, der starter med <b>xx</b> og ender på .TLL, så slet den eller flyt den væk. Ellers kan tv'et vælge den forkerte fil.</p>` : '');
+  goStep(5);
+});
+
+// ----- trin 5: gem -----
+$('#saveBtn').addEventListener('click', async () => {
+  const btn = $('#saveBtn'); btn.disabled = true;
+  $('#saveMsg').innerHTML = note('info', '<span class="spin"></span>', '<p>Laver den nye fil …</p>');
+  try {
+    st.data.lists.forEach(l => TVCore.renumber(l.channels, 1));
+    const r = await st.data.save();
+    const how = await saveBytes(r.bytes, st.file.name);
+    if (how === 'abort') { $('#saveMsg').innerHTML = note('warn', '↩️', '<p>Du lukkede vinduet uden at gemme. Tryk på knappen igen.</p>'); return; }
+    $('#saveMsg').innerHTML = note('good', '✅', `<p><b>Færdig!</b> ${r.changed} kanaler har fået nyt nummer. ${how === 'picker' ? 'Filen er gemt der, hvor du valgte.' : 'Filen ligger i Overførsler – husk at kopiere den over på USB-nøglen.'}</p>`);
+    const b = st.data.brand === 'Samsung' ? (isHotel() ? HOW.samsungHotelImport : HOW.samsungImport) : (isHotel() ? HOW.lgHotelImport : HOW.lgImport);
+    $('#importHow').innerHTML = b + (st.data.warnWebOs5 ? note('warn', '⚠️', '<p>LG webOS 5+: Viser tv\'et stadig den gamle rækkefølge efter importen, så sluk tv\'et helt (træk stikket i 10 sekunder), og prøv importen én gang til.</p>') : '');
+    goStep(6);
+  } catch (err) {
+    console.error(err);
+    $('#saveMsg').innerHTML = note('bad', '⛔', `<p><b>Det gik ikke at lave filen.</b> ${esc(err.message || err)}</p><p>Der er ikke ændret noget på USB-nøglen.</p>`);
+  } finally { btn.disabled = false; }
+});
+$('#restart').addEventListener('click', () => {
+  resetFile(); st.brand = st.model = null;
+  $$('#brandChoices .choice').forEach(x => x.classList.remove('sel'));
+  $('#modelWrap').classList.add('hidden'); $('#tplResult').innerHTML = ''; $('#saveMsg').innerHTML = '';
+  goStep(1); window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+})();
+</script>
+</body>
+</html>
