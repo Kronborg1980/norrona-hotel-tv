@@ -189,7 +189,26 @@ footer a{color:var(--cyan)}
 <!-- TRIN 2 -->
 <section class="glass step locked" id="s2">
   <div class="sh"><div class="num"><span>2</span></div><div><h2>Kopiér kanallisten fra tv'et til USB-nøglen</h2><p>Det her foregår ved tv'et med fjernbetjeningen.</p></div></div>
-  <div class="note info"><span class="ic">💡</span><p>USB-nøglen skal være formateret som <b>FAT32</b>. Det er de fleste nøgler fra fabrikken. Hvis tv'et siger "Ingen USB-enhed", så prøv en anden nøgle.</p></div>
+  <div class="note info"><span class="ic">💡</span><p>USB-nøglen skal være formateret som <b>FAT32</b>. Det er de fleste nøgler fra fabrikken. Siger tv'et "Ingen USB-enhed", så se vejledningen lige herunder.</p></div>
+  <details>
+    <summary>Tv'et kan ikke se USB-nøglen – sådan formaterer du den</summary>
+    <div>
+      <div class="note bad"><span class="ic">🗑️</span><p><b>Pas på:</b> Når man formaterer en nøgle, bliver <b>alt på den slettet</b>. Kopiér først de filer, du vil beholde, over på computeren.</p></div>
+      <p><b>På en Windows-computer:</b></p>
+      <ol class="how">
+        <li>Sæt USB-nøglen i computeren.</li>
+        <li>Åbn <span class="menu">Stifinder</span>. Det er den gule mappe på proceslinjen, eller tryk <span class="key">⊞ Windows</span> + <span class="key">E</span>.</li>
+        <li>Klik på <span class="menu">Denne pc</span> i venstre side. Find USB-nøglen. Den hedder typisk "USB-drev" eller "Flytbar disk" med et bogstav, fx <b>(E:)</b>.</li>
+        <li><b>Højreklik</b> på USB-nøglen og vælg <span class="menu">Formatér…</span>. Tjek, at det er USB-nøglen og ikke computerens egen disk (C:).</li>
+        <li>Ved <span class="menu">Filsystem</span> vælger du <b>FAT32</b>.</li>
+        <li>Sæt flueben ved <span class="menu">Hurtig formatering</span>, og tryk <span class="menu">Start</span> → <span class="menu">OK</span>.</li>
+        <li>Når der står "Formateringen er fuldført", er nøglen klar. Prøv igen i tv'et.</li>
+      </ol>
+      <div class="note info"><span class="ic">💡</span><p><b>Kan du ikke vælge FAT32?</b> Windows tilbyder kun FAT32 på nøgler op til 32 GB. Er nøglen større, så brug en mindre nøgle (fx 8 eller 16 GB). De er billige og virker bedst i tv.</p></div>
+      <p><b>På en Mac:</b> Åbn <span class="menu">Diskværktøj</span> → vælg USB-nøglen → <span class="menu">Slet</span> → Format: <b>MS-DOS (FAT)</b> → Skema: <b>Master Boot Record</b> → <span class="menu">Slet</span>.</p>
+      <p><b>På selve tv'et:</b> Nogle tv kan selv formatere en nøgle. Det sker ofte, når man sætter en ny nøgle i, eller under <span class="menu">Indstillinger → Generelt → Enhedshåndtering</span>. Navnet varierer fra model til model.</p>
+    </div>
+  </details>
   <div id="exportHow"></div>
   <div class="row"><button class="btn" id="to3">Jeg har gjort det – næste trin ↓</button></div>
 </section>
