@@ -590,6 +590,56 @@ footer a{color:var(--cyan)}
     return out;
   }
 
+
+  // Bygger zip'en om ved at kopiere tv'ets originale bytes for alle filer, der ikke er ændret.
+  // Kun de ændrede filer pakkes på ny. Rækkefølge, navne, datoer og flag bevares.
+  async function rebuildZip(orig, repl, JSZip) {
+    const dv = new DataView(orig.buffer, orig.byteOffset, orig.byteLength);
+    let e = -1;
+    for (let i = orig.length - 22; i >= Math.max(0, orig.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) return null;
+    const n = dv.getUint16(e + 10, true); let off = dv.getUint32(e + 16, true);
+    const ents = [];
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) return null;
+      const nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true);
+      const flags = dv.getUint16(off + 8, true);
+      if (flags & 0x0009) return null; // data descriptor eller kryptering: brug fallback
+      ents.push({ cd: orig.subarray(off, off + 46 + nl + xl + cl), name: bin2str(orig.subarray(off + 46, off + 46 + nl)),
+        lh: dv.getUint32(off + 42, true), csize: dv.getUint32(off + 20, true) });
+      off += 46 + nl + xl + cl;
+    }
+    const parts = []; let pos = 0; const cds = [];
+    for (const en of ents) {
+      if (dv.getUint32(en.lh, true) !== 0x04034b50) return null;
+      const lnl = dv.getUint16(en.lh + 26, true), lxl = dv.getUint16(en.lh + 28, true);
+      const hdrLen = 30 + lnl + lxl;
+      const cd = new Uint8Array(en.cd); const cdv = new DataView(cd.buffer);
+      const newOff = pos;
+      if (repl.has(en.name)) {
+        const tmp = new JSZip(); tmp.file('x', repl.get(en.name), { binary: true });
+        const z = await tmp.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+        const zv = new DataView(z.buffer, z.byteOffset, z.byteLength);
+        const crc = zv.getUint32(14, true), cs = zv.getUint32(18, true), us = zv.getUint32(22, true);
+        const data = z.subarray(30 + zv.getUint16(26, true) + zv.getUint16(28, true), 30 + zv.getUint16(26, true) + zv.getUint16(28, true) + cs);
+        const lh = new Uint8Array(orig.subarray(en.lh, en.lh + hdrLen)); const lv = new DataView(lh.buffer);
+        lv.setUint16(8, 8, true); lv.setUint32(14, crc, true); lv.setUint32(18, cs, true); lv.setUint32(22, us, true);
+        cdv.setUint16(10, 8, true); cdv.setUint32(16, crc, true); cdv.setUint32(20, cs, true); cdv.setUint32(24, us, true);
+        parts.push(lh, data); pos += lh.length + data.length;
+      } else {
+        const chunk = orig.subarray(en.lh, en.lh + hdrLen + en.csize);
+        parts.push(chunk); pos += chunk.length;
+      }
+      cdv.setUint32(42, newOff, true); cds.push(cd);
+    }
+    const cdStart = pos; for (const c of cds) { parts.push(c); pos += c.length; }
+    const eocd = new Uint8Array(orig.subarray(e)); const ev = new DataView(eocd.buffer);
+    ev.setUint32(12, pos - cdStart, true); ev.setUint32(16, cdStart, true);
+    parts.push(eocd); pos += eocd.length;
+    const out = new Uint8Array(pos); let p = 0; for (const x of parts) { out.set(x, p); p += x.length; }
+    return out;
+  }
+
   // ---------- Samsung .zip (2015+) ----------
   function decodeSamsungName(bytes) {
     if (!bytes || !bytes.length) return '';
@@ -690,12 +740,15 @@ footer a{color:var(--cyan)}
           stmt.free(); if (stmtH) stmtH.free();
           if (any) { try { d.db.run('REINDEX'); } catch (e) {} newBytes.set(d.entry.name, d.db.export()); }
         }
-        const out = new deps.JSZip();
-        for (const e of entries) {
-          const data = newBytes.has(e.name) ? newBytes.get(e.name) : await e.async('uint8array');
-          out.file(e.name, data, { date: e.date, binary: true });
+        let bytes = await rebuildZip(u8, newBytes, deps.JSZip);
+        if (!bytes) {
+          const out = new deps.JSZip();
+          for (const e of entries) {
+            const data = newBytes.has(e.name) ? newBytes.get(e.name) : await e.async('uint8array');
+            out.file(e.name, data, { date: e.date, binary: true });
+          }
+          bytes = copyZipHeaders(u8, await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } }));
         }
-        const bytes = copyZipHeaders(u8, await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } }));
         return { bytes, fileName, changed };
       }
     };
@@ -786,14 +839,17 @@ const HOW = {
       <p>• Er det et hotel-tv, så sæt flueben i <b>"Det er et hotel-tv"</b> i trin 1.</p></div></details>
     <details><summary>Hvordan ser filen ud, som tv'et laver?</summary><div><p>Den hedder noget i stil med <b>Channel_list_T-KTMDEUC_1132.zip</b>. Det er en zip-fil, men du skal <b>ikke</b> pakke den ud. Lad den være, som den er.</p></div></details>`,
   samsungHotelExport: `
-    <div class="note warn"><span class="ic">⚠️</span><p>Hotel-tv fra Samsung har to slags kopi. Siden her kan kun bruge <b>"Overfør kanalliste"</b> (zip-filen). En "Clone TV to USB"-fil kan den ikke læse.</p></div>
     <ol class="how">
       <li>Sæt USB-nøglen i tv'ets USB-stik.</li>
-      <li>Prøv først den almindelige vej: <span class="key">⌂ Home</span> → <span class="menu">⚙ Indstillinger</span> → <span class="menu">Udsendelse</span> → <span class="menu">Ekspertindstillinger</span> → <span class="menu">Overfør kanalliste</span> → PIN <span class="key">0000</span> → <span class="menu">Eksportér til USB</span>.</li>
-      <li>Findes menuen ikke, så åbn hotel-menuen: Tryk hurtigt efter hinanden på <span class="key">🔇 Mute</span> <span class="key">1</span> <span class="key">1</span> <span class="key">9</span> <span class="key">Enter</span> på fjernbetjeningen.</li>
-      <li>Kig efter <span class="menu">Channel Editor</span> / <span class="menu">Transfer Channel List</span> og vælg <span class="menu">Export to USB</span>.</li>
+      <li>Åbn hotel-menuen: Tryk hurtigt efter hinanden på <span class="key">🔇 Mute</span> <span class="key">1</span> <span class="key">1</span> <span class="key">9</span> <span class="key">Enter</span> på fjernbetjeningen.</li>
+      <li>Vælg <span class="menu">Cloning</span> → <span class="menu">Clone TV to USB</span>, og tryk <span class="key">Enter</span>.</li>
+      <li>Vent, til tv'et siger, at det er færdigt. Der ligger nu en mappe på nøglen, der hedder fx <b>T-KTM2DEUCB</b>.</li>
     </ol>
-    <details><summary>Tip: Hotel-tv kan klone sig selv</summary><div><p>I hotel-menuen findes også <b>"Clone TV to USB"</b> og <b>"Clone USB to TV"</b>. Det kopierer hele opsætningen fra ét tv til mange. Har du først fået ét tv rigtigt (med denne side), kan du klone det tv over på resten.</p></div></details>`,
+    <div class="note warn"><span class="ic">⚠️</span><p><b>Vigtigt:</b> En klon virker kun på tv af <b>præcis samme model</b> med samme software. Fx kan en klon fra en HG32EJ690 ikke bruges på en HG32CF800.</p></div>
+    <details><summary>"Clone USB to TV" er grå og kan ikke vælges</summary><div>
+      <p>• Tjek i hotel-menuen, at <b>Security Mode</b> står til <b>Off</b>. Når den er On, slår tv'et "Clone USB to TV" fra.</p>
+      <p>• Tjek, at <b>USB</b> står til <b>Enable</b> i hotel-menuen.</p>
+      <p>• Tjek, at mappen på nøglen hedder det samme, som tv'et selv laver, når du tager "Clone TV to USB" på det.</p></div></details>`,
   lgExport: `
     <ol class="how">
       <li>Sæt USB-nøglen i et af tv'ets USB-stik.</li>
@@ -825,10 +881,11 @@ const HOW = {
     </ol>`,
   samsungHotelImport: `
     <ol class="how">
-      <li>Sæt USB-nøglen i tv'et.</li>
-      <li>Gå samme vej som i trin 2: <span class="menu">Overfør kanalliste</span> (eller hotel-menuen <span class="key">🔇 Mute</span> <span class="key">1</span> <span class="key">1</span> <span class="key">9</span> <span class="key">Enter</span>).</li>
-      <li>Vælg <span class="menu">Importér fra USB</span> (<i>Import from USB</i>) og vent, til tv'et er færdigt.</li>
-    </ol>`,
+      <li>Sæt USB-nøglen i tv'et. Det skal være et tv af <b>samme model</b> som det, klonen kom fra.</li>
+      <li>Hotel-menuen: <span class="key">🔇 Mute</span> <span class="key">1</span> <span class="key">1</span> <span class="key">9</span> <span class="key">Enter</span> → <span class="menu">Cloning</span>.</li>
+      <li>Vælg <span class="menu">Clone USB to TV</span>, og tryk <span class="key">Enter</span>. Tv'et genstarter, når det er færdigt. Det er helt normalt.</li>
+    </ol>
+    <div class="note warn"><span class="ic">🧪</span><p><b>Prøv på ét tv først.</b> Hotel-kloner indeholder en kontrolfil (validate.txt). Siger tv'et nej, så skriv ned, hvad der står på skærmen, og læg den originale tvs-chms.zip (sikkerhedskopien) tilbage.</p></div>`,
   lgImport: `
     <ol class="how">
       <li>Sæt USB-nøglen i tv'et.</li>
@@ -879,7 +936,9 @@ $('#hotelChk').addEventListener('change', e => { $('#hotelLbl').classList.toggle
 $('#to2').addEventListener('click', () => {
   $('#exportHow').innerHTML = st.brand === 'samsung' ? (isHotel() ? HOW.samsungHotelExport : HOW.samsungExport) : (isHotel() ? HOW.lgHotelExport : HOW.lgExport);
   $('#whichFile').innerHTML = st.brand === 'samsung'
-    ? note('info', '📄', '<p>Vælg filen, der hedder noget med <b>Channel_list_….zip</b>. Den ligger direkte på USB-nøglen. Du skal <b>ikke</b> pakke den ud.</p>')
+    ? (isHotel()
+      ? note('info', '📄', '<p>Åbn mappen <b>T-KTM2DEUCB</b> (navnet kan være lidt anderledes) → <b>Clone</b> → <b>tvs-chms</b>, og vælg filen <b>tvs-chms.zip</b>. Du skal <b>ikke</b> pakke den ud.</p>')
+      : note('info', '📄', '<p>Vælg filen, der hedder noget med <b>Channel_list_….zip</b>. Den ligger direkte på USB-nøglen. Du skal <b>ikke</b> pakke den ud.</p>'))
     : note('info', '📄', '<p>Vælg filen, der hedder <b>GlobalClone00001.TLL</b> (tallet kan være et andet). Den ligger direkte på USB-nøglen.</p>');
   goStep(2);
 });
@@ -906,6 +965,7 @@ async function openFile(f) {
     const total = data.lists.reduce((a, l) => a + l.channels.length, 0);
     if (!total) throw new Error('Filen indeholder ingen kanaler. Har tv\'et søgt kanaler, før du eksporterede?');
     st.file = f; st.bytes = bytes; st.data = data;
+    if (/^tvs-chms\.zip$/i.test(f.name) && !isHotel()) { $('#hotelChk').checked = true; $('#hotelLbl').classList.add('sel'); }
     data.lists.forEach(l => { l._orig = l.channels.slice(); });
     st.listId = (data.lists.find(l => !l.radio && l.channels.length) || data.lists[0]).id;
     let warn = '';
@@ -1122,6 +1182,7 @@ $('#to5').addEventListener('click', () => {
        <ol style="margin:8px 0 0;padding-left:20px"><li>Åbn <b>Overførsler</b> og find <b>${esc(st.file.name)}</b>.</li>
        <li>Kopiér den over på <b>USB-nøglen</b>, så den erstatter den gamle fil med samme navn.</li>
        <li>Står der fx "(1)" i filnavnet, så slet "(1)", så navnet er præcis <b>${esc(st.file.name)}</b>.</li></ol>`) +
+    (/^tvs-chms\.zip$/i.test(st.file.name) ? `<p style="margin-top:8px"><b>Hotel-klon:</b> Filen skal gemmes i mappen <b>T-KTM2DEUCB → Clone → tvs-chms</b> på USB-nøglen, så den erstatter den gamle <b>tvs-chms.zip</b>. Rør ikke de andre filer i klonen.</p>` : '') +
     (st.data.brand === 'LG' ? `<p style="margin-top:8px">LG: Ligger der også en fil på nøglen, der starter med <b>xx</b> og ender på .TLL, så slet den eller flyt den væk. Ellers kan tv'et vælge den forkerte fil.</p>` : '');
   goStep(5);
 });

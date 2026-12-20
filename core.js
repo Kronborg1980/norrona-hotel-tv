@@ -271,6 +271,56 @@
     return out;
   }
 
+
+  // Bygger zip'en om ved at kopiere tv'ets originale bytes for alle filer, der ikke er ændret.
+  // Kun de ændrede filer pakkes på ny. Rækkefølge, navne, datoer og flag bevares.
+  async function rebuildZip(orig, repl, JSZip) {
+    const dv = new DataView(orig.buffer, orig.byteOffset, orig.byteLength);
+    let e = -1;
+    for (let i = orig.length - 22; i >= Math.max(0, orig.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) return null;
+    const n = dv.getUint16(e + 10, true); let off = dv.getUint32(e + 16, true);
+    const ents = [];
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) return null;
+      const nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true);
+      const flags = dv.getUint16(off + 8, true);
+      if (flags & 0x0009) return null; // data descriptor eller kryptering: brug fallback
+      ents.push({ cd: orig.subarray(off, off + 46 + nl + xl + cl), name: bin2str(orig.subarray(off + 46, off + 46 + nl)),
+        lh: dv.getUint32(off + 42, true), csize: dv.getUint32(off + 20, true) });
+      off += 46 + nl + xl + cl;
+    }
+    const parts = []; let pos = 0; const cds = [];
+    for (const en of ents) {
+      if (dv.getUint32(en.lh, true) !== 0x04034b50) return null;
+      const lnl = dv.getUint16(en.lh + 26, true), lxl = dv.getUint16(en.lh + 28, true);
+      const hdrLen = 30 + lnl + lxl;
+      const cd = new Uint8Array(en.cd); const cdv = new DataView(cd.buffer);
+      const newOff = pos;
+      if (repl.has(en.name)) {
+        const tmp = new JSZip(); tmp.file('x', repl.get(en.name), { binary: true });
+        const z = await tmp.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+        const zv = new DataView(z.buffer, z.byteOffset, z.byteLength);
+        const crc = zv.getUint32(14, true), cs = zv.getUint32(18, true), us = zv.getUint32(22, true);
+        const data = z.subarray(30 + zv.getUint16(26, true) + zv.getUint16(28, true), 30 + zv.getUint16(26, true) + zv.getUint16(28, true) + cs);
+        const lh = new Uint8Array(orig.subarray(en.lh, en.lh + hdrLen)); const lv = new DataView(lh.buffer);
+        lv.setUint16(8, 8, true); lv.setUint32(14, crc, true); lv.setUint32(18, cs, true); lv.setUint32(22, us, true);
+        cdv.setUint16(10, 8, true); cdv.setUint32(16, crc, true); cdv.setUint32(20, cs, true); cdv.setUint32(24, us, true);
+        parts.push(lh, data); pos += lh.length + data.length;
+      } else {
+        const chunk = orig.subarray(en.lh, en.lh + hdrLen + en.csize);
+        parts.push(chunk); pos += chunk.length;
+      }
+      cdv.setUint32(42, newOff, true); cds.push(cd);
+    }
+    const cdStart = pos; for (const c of cds) { parts.push(c); pos += c.length; }
+    const eocd = new Uint8Array(orig.subarray(e)); const ev = new DataView(eocd.buffer);
+    ev.setUint32(12, pos - cdStart, true); ev.setUint32(16, cdStart, true);
+    parts.push(eocd); pos += eocd.length;
+    const out = new Uint8Array(pos); let p = 0; for (const x of parts) { out.set(x, p); p += x.length; }
+    return out;
+  }
+
   // ---------- Samsung .zip (2015+) ----------
   function decodeSamsungName(bytes) {
     if (!bytes || !bytes.length) return '';
@@ -371,12 +421,15 @@
           stmt.free(); if (stmtH) stmtH.free();
           if (any) { try { d.db.run('REINDEX'); } catch (e) {} newBytes.set(d.entry.name, d.db.export()); }
         }
-        const out = new deps.JSZip();
-        for (const e of entries) {
-          const data = newBytes.has(e.name) ? newBytes.get(e.name) : await e.async('uint8array');
-          out.file(e.name, data, { date: e.date, binary: true });
+        let bytes = await rebuildZip(u8, newBytes, deps.JSZip);
+        if (!bytes) {
+          const out = new deps.JSZip();
+          for (const e of entries) {
+            const data = newBytes.has(e.name) ? newBytes.get(e.name) : await e.async('uint8array');
+            out.file(e.name, data, { date: e.date, binary: true });
+          }
+          bytes = copyZipHeaders(u8, await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } }));
         }
-        const bytes = copyZipHeaders(u8, await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } }));
         return { bytes, fileName, changed };
       }
     };
